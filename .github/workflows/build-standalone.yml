@@ -1,0 +1,32 @@
+name: Build standalone desktop app
+
+on:
+  push:
+    branches: [ feature/standalone-desktop-app ]
+    paths:
+      - 'SeewoAutoLogin.App/**'
+      - 'SeewoAutoLogin.Core/**'
+      - '*.cs'
+      - '*.csproj'
+      - '.github/workflows/build-standalone.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'SeewoAutoLogin.App/**'
+      - 'SeewoAutoLogin.Core/**'
+      - '*.cs'
+      - '*.csproj'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 6.0.x
+      - name: Build plugin
+        run: dotnet build SeewoAutoLogin.csproj -c Release
+      - name: Build standalone app
+        run: dotnet build SeewoAutoLogin.App/SeewoAutoLogin.App.csproj -c Release
