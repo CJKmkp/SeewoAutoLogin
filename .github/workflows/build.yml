@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, feature/standalone-desktop-app ]
     paths-ignore: [ '**.md', 'LICENSE' ]
   pull_request:
     branches: [ main ]
@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  plugin:
     uses: InkCanvasForClass/community/.github/workflows/plugin-build.yml@net6
     with:
       project: SeewoAutoLogin.csproj
@@ -22,3 +22,23 @@ jobs:
       plugin_description: '支持希沃官方二维码登录、多账号管理和 SSO 快捷登录'
       auto_release: true
     secrets: inherit
+
+  standalone:
+    name: Build standalone desktop app
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 6.0.x
+      - name: Build standalone app
+        run: dotnet build SeewoAutoLogin.App/SeewoAutoLogin.App.csproj -c Release
+      - name: Publish self-contained Windows x64 app
+        run: dotnet publish SeewoAutoLogin.App/SeewoAutoLogin.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/standalone-win-x64
+      - name: Upload standalone app
+        uses: actions/upload-artifact@v4
+        with:
+          name: SeewoAutoLogin-Standalone-win-x64
+          path: artifacts/standalone-win-x64/
+          if-no-files-found: error
+          retention-days: 14

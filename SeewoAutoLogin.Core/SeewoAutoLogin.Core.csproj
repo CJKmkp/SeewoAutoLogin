@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0-windows10.0.19041.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Models.cs" Link="Models.cs" />
+    <Compile Include="../PluginConfigStore.cs" Link="PluginConfigStore.cs" />
+    <Compile Include="../PortInspection.cs" Link="PortInspection.cs" />
+    <Compile Include="../HostsFileService.cs" Link="HostsFileService.cs" />
+    <Compile Include="../QrLoginCoordinator.cs" Link="QrLoginCoordinator.cs" />
+    <Compile Include="../QrLoginModels.cs" Link="QrLoginModels.cs" />
+    <Compile Include="../QrSessionStore.cs" Link="QrSessionStore.cs" />
+    <Compile Include="../SeewoAuthService.cs" Link="SeewoAuthService.cs" />
+    <Compile Include="../SeewoQrLoginClient.cs" Link="SeewoQrLoginClient.cs" />
+    <Compile Include="../SeewoSsoGateway.cs" Link="SeewoSsoGateway.cs" />
+    <Compile Include="../SeewoUserListRotationService.cs" Link="SeewoUserListRotationService.cs" />
+    <Compile Include="../EasiAgentStartupBlocker.cs" Link="EasiAgentStartupBlocker.cs" />
+    <Compile Include="../EasiNoteUcHostOverride.cs" Link="EasiNoteUcHostOverride.cs" />
+  </ItemGroup>
+</Project>
