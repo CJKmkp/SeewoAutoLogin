@@ -29,8 +29,7 @@ foreach ($prefix in $prefixes) {
         $missingPrefixes += $prefix
         continue
     }
-    if ($shownText -notmatch ('(?im)^\\s*User\\s*:\\s*' + [regex]::Escape($UserName) + '\\s*
-        throw ("URL prefix {0} is already reserved, but does not grant it to '{1}'. Inspect manually; this script will not replace another reservation.{2}{3}" -f $prefix, $UserName, [Environment]::NewLine, $shownText)
+    if ($shownText -notmatch ('(?im)^\s*User\s*:\s*' + [regex]::Escape($UserName) + '\s*$')) {
     }
     if ($shownText -notmatch '(?im)^\s*Listen\s*:\s*Yes\s*$') {
         throw ("URL prefix {0} is reserved for '{1}', but Listen is not enabled. Inspect manually; this script will not overwrite the reservation.{2}{3}" -f $prefix, $UserName, [Environment]::NewLine, $shownText)
