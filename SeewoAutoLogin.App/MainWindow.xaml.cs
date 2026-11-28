@@ -9,6 +9,8 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
+using Forms = System.Windows.Forms;
+using Drawing = System.Drawing;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
 
@@ -19,12 +21,18 @@ namespace SeewoAutoLogin.App
         private readonly StandaloneRuntime _runtime = new StandaloneRuntime();
         private CancellationTokenSource _qrCancellation;
         private bool _initializing = true;
-        private bool _closing;
+        private bool _exitRequested;
+        private bool _runtimeDisposed;
+        private bool _closeBalloonShown;
+        private Forms.NotifyIcon _notifyIcon;
+        private Forms.ContextMenuStrip _trayMenu;
         private readonly ContentDialogService _contentDialogService = new ContentDialogService();
 
         public MainWindow()
         {
             InitializeComponent();
+            InitializeTrayIcon();
+            StateChanged += Window_StateChanged;
             _contentDialogService.SetDialogHost(RootContentDialog);
             _runtime.ConfirmStopEasiAgent = message => Dispatcher.InvokeAsync(async () => await ShowConfirmAsync("确认接管 SSO 端口", message, "停止并接管", "取消")).Task.Unwrap().GetAwaiter().GetResult();
             _runtime.LogMessage += AppendLog;
@@ -367,12 +375,113 @@ namespace SeewoAutoLogin.App
             }));
         }
 
+        private void InitializeTrayIcon()
+        {
+            _trayMenu = new Forms.ContextMenuStrip();
+
+            var openItem = new Forms.ToolStripMenuItem("打开主界面");
+            openItem.Click += (sender, args) => RestoreFromTray();
+            _trayMenu.Items.Add(openItem);
+
+            _trayMenu.Items.Add(new Forms.ToolStripSeparator());
+
+            var exitItem = new Forms.ToolStripMenuItem("退出程序");
+            exitItem.Click += (sender, args) => ExitApplication();
+            _trayMenu.Items.Add(exitItem);
+
+            _notifyIcon = new Forms.NotifyIcon
+            {
+                Icon = Drawing.SystemIcons.Application,
+                Text = "希沃自动登录正在后台运行",
+                ContextMenuStrip = _trayMenu,
+                Visible = true
+            };
+            _notifyIcon.DoubleClick += (sender, args) => RestoreFromTray();
+        }
+
+        private void Window_StateChanged(object sender, EventArgs e)
+        {
+            if (WindowState == WindowState.Minimized)
+                HideToTray();
+        }
+
+        private void HideToTray()
+        {
+            if (_exitRequested || _runtimeDisposed)
+                return;
+
+            if (WindowState == WindowState.Minimized)
+                WindowState = WindowState.Normal;
+
+            ShowInTaskbar = false;
+            Hide();
+
+            if (!_closeBalloonShown && _notifyIcon != null)
+            {
+                _closeBalloonShown = true;
+                _notifyIcon.ShowBalloonTip(
+                    2500,
+                    "希沃自动登录仍在运行",
+                    "应用已隐藏到系统托盘，SSO 网关会继续运行。双击托盘图标可重新打开。",
+                    Forms.ToolTipIcon.Info);
+            }
+        }
+
+        private void RestoreFromTray()
+        {
+            if (_exitRequested || _runtimeDisposed)
+                return;
+
+            ShowInTaskbar = true;
+            Show();
+            WindowState = WindowState.Normal;
+            Activate();
+
+            if (LockOverlay.Visibility == Visibility.Visible)
+                UnlockPasswordBox.Focus();
+        }
+
+        private void ExitApplication()
+        {
+            if (_exitRequested)
+                return;
+
+            _exitRequested = true;
+            Application.Current.Shutdown();
+        }
+
+        private void DisposeTrayIcon()
+        {
+            if (_notifyIcon != null)
+            {
+                _notifyIcon.Visible = false;
+                _notifyIcon.Dispose();
+                _notifyIcon = null;
+            }
+
+            if (_trayMenu != null)
+            {
+                _trayMenu.Dispose();
+                _trayMenu = null;
+            }
+        }
+
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
-            if (_closing) return;
-            _closing = true;
+            if (!_exitRequested)
+            {
+                e.Cancel = true;
+                HideToTray();
+                return;
+            }
+
+            if (_runtimeDisposed)
+                return;
+
+            _runtimeDisposed = true;
             _qrCancellation?.Cancel();
             _runtime.Dispose();
+            DisposeTrayIcon();
         }
     }
 }
