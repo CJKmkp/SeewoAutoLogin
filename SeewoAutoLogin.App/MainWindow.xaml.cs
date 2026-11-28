@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -375,6 +376,16 @@ namespace SeewoAutoLogin.App
             }));
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativePoint
+        {
+            public int X;
+            public int Y;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool GetCursorPos(out NativePoint point);
+
         private void InitializeTrayIcon()
         {
             _notifyIcon = new Forms.NotifyIcon
@@ -393,16 +404,41 @@ namespace SeewoAutoLogin.App
             if (e.Button != Forms.MouseButtons.Right)
                 return;
 
-            Dispatcher.BeginInvoke(new Action(() =>
-            {
-                if (_exitRequested || _runtimeDisposed)
-                    return;
+            Dispatcher.BeginInvoke(new Action(ShowTrayContextMenu));
+        }
 
-                var menu = (ContextMenu)FindResource("TrayContextMenu");
-                menu.PlacementTarget = this;
-                menu.Placement = PlacementMode.MousePoint;
-                menu.IsOpen = true;
-            }));
+        private void ShowTrayContextMenu()
+        {
+            if (_exitRequested || _runtimeDisposed)
+                return;
+
+            // NotifyIcon 的鼠标事件来自 WinForms 消息窗口，WPF 的 MousePoint
+            // 在此场景下可能拿不到可靠的鼠标坐标。直接读取屏幕坐标。
+            if (!GetCursorPos(out var point))
+                return;
+
+            var menu = new ContextMenu();
+            menu.SetResourceReference(FrameworkElement.BackgroundProperty, "CardBackgroundFillColorDefaultBrush");
+            menu.SetResourceReference(Control.ForegroundProperty, "TextFillColorPrimaryBrush");
+            menu.SetResourceReference(Control.BorderBrushProperty, "ControlStrokeColorDefaultBrush");
+
+            var openItem = new MenuItem { Header = "打开主界面" };
+            openItem.Icon = new SymbolIcon { Symbol = SymbolRegular.AppWindow24 };
+            openItem.Click += TrayOpen_Click;
+
+            var exitItem = new MenuItem { Header = "退出程序" };
+            exitItem.Icon = new SymbolIcon { Symbol = SymbolRegular.Power24 };
+            exitItem.Click += TrayExit_Click;
+
+            menu.Items.Add(openItem);
+            menu.Items.Add(new Separator());
+            menu.Items.Add(exitItem);
+
+            menu.PlacementTarget = this;
+            menu.Placement = PlacementMode.AbsolutePoint;
+            menu.HorizontalOffset = point.X;
+            menu.VerticalOffset = point.Y;
+            menu.IsOpen = true;
         }
 
         private void TrayOpen_Click(object sender, RoutedEventArgs e) =>
