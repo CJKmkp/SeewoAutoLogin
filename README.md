@@ -93,15 +93,23 @@ ICC-CE 插件，用于管理希沃账号，并为希沃白板提供快捷登录�
 
 如果启用了用户列表轮换，希沃快捷登录窗口会按配置的分组大小显示账号。重新打开窗口可在轮换窗口内切换到下一组。
 
-## SSO 网关权限（首次配置一次）
+## SSO 网关权限（应用内首次配置）
 
-SSO 网关使用 Windows `HttpListener`。正常运行不需要管理员权限；但 Windows HTTP.sys 必须预先允许当前用户注册以下本地 URL 前缀。请从对应版本的 [GitHub Release](https://github.com/CJKmkp/SeewoAutoLogin/releases) 单独下载 `Configure-SeewoSsoGateway.ps1`（该脚本作为独立 Release 资产分发，不包含在 `.icpx` 插件包内），然后以管理员身份运行。脚本会为日常使用的 Windows 用户配置 URL ACL，并在 hosts 中缺少该映射时备份后添加 `local.id.seewo.com → 127.0.0.1`。完成后关闭管理员 PowerShell，以普通权限启动 ICC-CE。
+SSO 网关使用 Windows `HttpListener`。正常运行不需要管理员权限。首次启动时，如果当前 Windows 用户尚无 HTTP.sys URL ACL，或 hosts 缺少 `local.id.seewo.com → 127.0.0.1` 映射，插件会通过 Windows UAC 请求一次性授权：
 
-脚本不会主动删除或覆盖已有 URL ACL；若前缀已被其它账户保留，会停止并提示检查，而不是擅自替换系统配置。若 hosts 中已经存在指向非回环地址的同名映射，脚本也会停止，需先人工检查该配置。
+1. ICC-CE 以当前普通权限运行，检测 SSO 网关所需权限和 hosts 映射。
+2. 只有配置步骤需要管理员权限时，才单独启动一个短生命周期的管理员配置进程，为当前日常用户添加三个本地 URL 前缀的 URL ACL，并在需要时备份、补充 hosts 映射。
+3. 配置进程完成后立即退出，SSO 网关由原来的普通权限 ICC-CE 进程启动。**不会把 ICC-CE 整体提权，也不需要长期以管理员身份运行。**
 
-- 仅首次安装/当前用户变化时需要管理员配置；不要因此长期以管理员身份运行 ICC-CE。
-- URL ACL 按执行脚本时的 Windows 用户配置。若你以另一个管理员账户运行脚本，请按脚本参数显式指定日常使用账户。
-- 本脚本只配置监听权限和 hosts 映射，不会更改防火墙规则。
+应用不会删除或覆盖已有 URL ACL；如果 URL 前缀已被其它账户保留，或 hosts 中存在指向非回环地址的冲突映射，会停止自动修改并提示检查。
+
+### 备用配置方案
+
+如果设备策略阻止应用内 UAC 配置，或自动配置无法完成，可以从 [GitHub Release](https://github.com/CJKmkp/SeewoAutoLogin/releases) 单独下载 `Configure-SeewoSsoGateway.ps1`，以管理员身份运行。该脚本是备用方案，不是插件正常安装或启动的前置条件，也不会打入 `.icpx` 插件包。
+
+- 只在首次安装、Windows 用户变化或权限被重置时需要配置。
+- 若使用另一个管理员账户执行备用脚本，请通过 `-UserName` 指定日常使用账户。
+- 两种配置方式都不会更改防火墙规则。
 ## 构建
 
 需要 Windows 和 .NET 6 SDK：
@@ -111,7 +119,7 @@ dotnet restore SeewoAutoLogin.csproj
 dotnet build SeewoAutoLogin.csproj -c Release
 ```
 
-GitHub Actions 会自动构建、打包 `.icpx`，并将 SSO 一次性配置脚本作为独立 Release 资产发布；工作流运行也会单独上传该脚本 Artifact。
+GitHub Actions 会自动构建、打包 `.icpx`。PowerShell 备用配置脚本会作为独立 Release 资产发布，并在工作流运行中单独上传 Artifact。
 
 ## 发布包安装
 
@@ -119,7 +127,7 @@ GitHub Actions 会自动构建、打包 `.icpx`，并将 SSO 一次性配置脚�
 
 ```text
 com.icc.seewo-autologin.icpx
-Configure-SeewoSsoGateway.ps1  # 首次配置 SSO 权限时另行下载
+Configure-SeewoSsoGateway.ps1  # 仅应用内 UAC 配置无法完成时使用的备用方案
 ```
 
 将文件复制到：
