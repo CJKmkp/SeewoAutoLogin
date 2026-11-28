@@ -86,7 +86,7 @@ namespace SeewoAutoLogin.App
 
             var showLeft = page == "accounts" || page == "integration" || page == "login";
             var showRight = page == "login" || page == "security";
-            ContentLeftColumn.Width = showLeft ? new GridLength(1.08, GridUnitType.Star) : new GridLength(0);
+            ContentLeftColumn.Width = showLeft ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
             ContentRightColumn.Width = showRight
                 ? new GridLength(showLeft ? 1 : 1.08, GridUnitType.Star)
                 : new GridLength(0);
