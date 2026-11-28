@@ -6,7 +6,7 @@
     WindowStartupLocation="CenterScreen" Loaded="Window_Loaded" Closing="Window_Closing">
     <Grid x:Name="RootGrid" Background="{DynamicResource ApplicationBackgroundBrush}">
         <Grid.RowDefinitions><RowDefinition Height="40"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-        <Grid.ColumnDefinitions><ColumnDefinition Width="230"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
         <ui:TitleBar Grid.Row="0" Grid.ColumnSpan="2" Title="希沃自动登录" ShowMinimize="True" ShowMaximize="True" ShowClose="True"/>
         <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource ApplicationBackgroundBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0,0,1,0">
             <DockPanel Margin="18,22">
@@ -48,25 +48,26 @@
                 </StackPanel>
             </DockPanel>
         </Border>
-        <Grid x:Name="MainContent" Grid.Row="1" Grid.Column="1" Margin="28,24,28,20">
-            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="150"/></Grid.RowDefinitions>
-            <StackPanel Grid.Row="0" Margin="0,0,0,22">
-                <TextBlock x:Name="PageTitle" Text="账号管理" FontSize="27" FontWeight="SemiBold"/>
+        <Grid x:Name="MainContent" Grid.Row="1" Grid.Column="1" Margin="24,20,24,18">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="132"/></Grid.RowDefinitions>
+            <StackPanel Grid.Row="0" Margin="0,0,0,18">
+                <TextBlock x:Name="PageTitle" Text="账号管理" FontSize="26" FontWeight="SemiBold"/>
                 <TextBlock x:Name="PageSubtitle" Text="管理已保存的希沃账号，选择当前用于 SSO 登录的账号。" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,5,0,0"/>
             </StackPanel>
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                 <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition x:Name="ContentLeftColumn" Width="1.08*"/><ColumnDefinition x:Name="ContentRightColumn" Width="*"/></Grid.ColumnDefinitions>
-                    <StackPanel x:Name="LeftPageContent" Grid.Column="0" Margin="0,0,14,0">
-                        <Border x:Name="AccountsCard" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="18" Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions><ColumnDefinition x:Name="ContentLeftColumn" Width="*"/><ColumnDefinition x:Name="ContentRightColumn" Width="*"/></Grid.ColumnDefinitions>
+                    <StackPanel x:Name="LeftPageContent" Grid.Column="0" Margin="0,0,12,0">
+                        <Border x:Name="AccountsCard" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="20" Margin="0,0,0,12">
                             <DockPanel>
-                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,14">
-                                    <StackPanel>
+                                <Grid DockPanel.Dock="Top" Margin="0,0,0,14">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
                                         <TextBlock Text="账号列表" FontSize="17" FontWeight="SemiBold"/>
                                         <TextBlock Text="点击账号即可切换当前活动账号" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,0"/>
                                     </StackPanel>
-                                    <Button Content="删除所选" Click="RemoveAccount_Click" DockPanel.Dock="Right" Margin="12,0,0,0" Padding="10,6"/>
-                                </StackPanel>
+                                    <Button Grid.Column="1" Content="删除所选" Click="RemoveAccount_Click" VerticalAlignment="Center" Padding="10,6"/>
+                                </Grid>
                                 <ListBox x:Name="AccountsList" SelectionChanged="AccountsList_SelectionChanged" DisplayMemberPath="DisplayName" MinHeight="300" BorderThickness="0" Background="Transparent"/>
                             </DockPanel>
                         </Border>
@@ -115,7 +116,7 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                        <Border x:Name="SecurityCard" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="18" Margin="0,14,0,0">
+                        <Border x:Name="SecurityCard" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="18" Margin="0,0,0,12">
                             <StackPanel>
                                 <TextBlock Text="应用安全" FontSize="17" FontWeight="SemiBold"/>
                                 <TextBlock Text="为独立管理界面设置访问密码。" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,10"/>
