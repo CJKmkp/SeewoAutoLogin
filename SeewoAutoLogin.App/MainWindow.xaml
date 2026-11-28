@@ -145,7 +145,7 @@
         <Border x:Name="LockOverlay" Grid.RowSpan="2" Grid.ColumnSpan="2" Background="#EFFFFFFF" Panel.ZIndex="100" Visibility="Collapsed">
             <Border Width="400" Padding="28" CornerRadius="16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel>
-                    <ui:SymbolIcon Symbol="LockClosed48" FontSize="40" HorizontalAlignment="Center" Margin="0,0,0,16"/>
+                    <ui:SymbolIcon Symbol="PersonKey20" FontSize="40" HorizontalAlignment="Center" Margin="0,0,0,16"/>
                     <TextBlock Text="需要验证身份" FontSize="23" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                     <TextBlock Text="请输入应用密码以继续" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,8,0,18" HorizontalAlignment="Center"/>
                     <ui:PasswordBox x:Name="UnlockPasswordBox" PlaceholderText="应用密码" Padding="10" Margin="0,0,0,12"/>
