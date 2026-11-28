@@ -2,9 +2,12 @@ using Microsoft.Win32;
 using System;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 
 namespace SeewoAutoLogin.App
@@ -28,7 +31,16 @@ namespace SeewoAutoLogin.App
             BlockAgentCheck.IsChecked = _runtime.Config.BlockEasiAgentStartup;
             TakeoverCheck.IsChecked = _runtime.Config.TakeOverLoginQr;
             RotationCheck.IsChecked = _runtime.Config.UserListRotationEnabled;
+            RotationSizeCombo.SelectedIndex = SeewoUserListRotationService.NormalizeGroupSize(_runtime.Config.UserListRotationGroupSize) == 4 ? 0 : 1;
+            PasswordProtectCheck.IsChecked = _runtime.Config.UsePluginPassword;
+            PasswordStatus.Text = string.IsNullOrEmpty(_runtime.Config.PluginPasswordHash) ? "尚未设置应用密码" : "已设置应用密码";
             _initializing = false;
+            if (_runtime.Config.UsePluginPassword && !string.IsNullOrEmpty(_runtime.Config.PluginPasswordHash))
+            {
+                MainContent.IsEnabled = false;
+                LockOverlay.Visibility = Visibility.Visible;
+                UnlockPasswordBox.Focus();
+            }
         }
 
         private async void Login_Click(object sender, RoutedEventArgs e)
@@ -64,10 +76,8 @@ namespace SeewoAutoLogin.App
                     QrStatus.Text = "扫码登录成功，账号已保存。";
                 }
             }
-            finally
-            {
-                QrStartButton.IsEnabled = true;
-            }
+            catch (Exception ex) { QrStatus.Text = "扫码登录失败：" + ex.Message; }
+            finally { QrStartButton.IsEnabled = true; }
         }
 
         private void QrCancel_Click(object sender, RoutedEventArgs e)
@@ -107,7 +117,7 @@ namespace SeewoAutoLogin.App
             }));
         }
 
-        private void AccountsList_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        private void AccountsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (AccountsList.SelectedItem is SeewoAccount account && account.Id != _runtime.Config.ActiveAccountId)
                 _runtime.SetActiveAccount(account.Id);
@@ -141,11 +151,104 @@ namespace SeewoAutoLogin.App
             _runtime.SaveSettings();
         }
 
+        private void RotationSize_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (_initializing || RotationSizeCombo?.SelectedItem is not ComboBoxItem item ||
+                !int.TryParse(item.Tag?.ToString(), out var size)) return;
+            _runtime.Config.UserListRotationGroupSize = SeewoUserListRotationService.NormalizeGroupSize(size);
+            _runtime.SaveSettings();
+        }
+
+        private void PasswordProtect_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_initializing) return;
+            _runtime.Config.UsePluginPassword = PasswordProtectCheck.IsChecked == true;
+            _runtime.SaveSettings();
+            if (_runtime.Config.UsePluginPassword && string.IsNullOrEmpty(_runtime.Config.PluginPasswordHash))
+                PasswordStatus.Text = "请设置密码以启用保护。";
+        }
+
+        private void SetAppPassword_Click(object sender, RoutedEventArgs e)
+        {
+            var password = NewAppPasswordBox.Password;
+            if (string.IsNullOrEmpty(password)) { PasswordStatus.Text = "请输入新密码。"; return; }
+            var saltBytes = RandomNumberGenerator.GetBytes(32);
+            var salt = Convert.ToBase64String(saltBytes);
+            _runtime.Config.PluginPasswordSalt = salt;
+            _runtime.Config.PluginPasswordHash = ComputePasswordHash(password, salt);
+            _runtime.Config.UsePluginPassword = true;
+            _runtime.SaveSettings();
+            _initializing = true;
+            PasswordProtectCheck.IsChecked = true;
+            _initializing = false;
+            NewAppPasswordBox.Clear();
+            PasswordStatus.Text = "应用密码已设置。";
+        }
+
+        private void ClearAppPassword_Click(object sender, RoutedEventArgs e)
+        {
+            _runtime.Config.PluginPasswordHash = "";
+            _runtime.Config.PluginPasswordSalt = "";
+            _runtime.Config.UsePluginPassword = false;
+            _runtime.SaveSettings();
+            _initializing = true;
+            PasswordProtectCheck.IsChecked = false;
+            _initializing = false;
+            NewAppPasswordBox.Clear();
+            PasswordStatus.Text = "应用密码已清除。";
+        }
+
+        private void Unlock_Click(object sender, RoutedEventArgs e)
+        {
+            var password = UnlockPasswordBox.Password;
+            if (VerifyPassword(password, _runtime.Config.PluginPasswordHash, _runtime.Config.PluginPasswordSalt))
+            {
+                LockOverlay.Visibility = Visibility.Collapsed;
+                MainContent.IsEnabled = true;
+                UnlockPasswordBox.Clear();
+                UnlockStatus.Text = "";
+            }
+            else
+            {
+                UnlockPasswordBox.Clear();
+                UnlockStatus.Text = "密码错误。";
+            }
+        }
+
+        private static string ComputePasswordHash(string password, string salt)
+        {
+            using (var sha = SHA256.Create())
+                return Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(password + salt)));
+        }
+
+        private static bool VerifyPassword(string password, string expectedHash, string salt)
+        {
+            if (string.IsNullOrEmpty(password) || string.IsNullOrEmpty(expectedHash) || string.IsNullOrEmpty(salt)) return false;
+            try
+            {
+                var actual = Convert.FromBase64String(ComputePasswordHash(password, salt));
+                var expected = Convert.FromBase64String(expectedHash);
+                return actual.Length == expected.Length && CryptographicOperations.FixedTimeEquals(actual, expected);
+            }
+            catch (FormatException) { return false; }
+        }
+
         private void ImportConfig_Click(object sender, RoutedEventArgs e)
         {
-            var dialog = new OpenFileDialog { Title = "选择现有插件 config.json", Filter = "JSON 或加密配置|config.json;*.json|所有文件|*.*" };
+            var dialog = new OpenFileDialog { Title = "选择现有插件 config.json", Filter = "JSON 配置|*.json|所有文件|*.*" };
             if (dialog.ShowDialog(this) != true) return;
-            try { _runtime.ImportConfig(dialog.FileName); BlockAgentCheck.IsChecked = _runtime.Config.BlockEasiAgentStartup; TakeoverCheck.IsChecked = _runtime.Config.TakeOverLoginQr; RotationCheck.IsChecked = _runtime.Config.UserListRotationEnabled; }
+            try
+            {
+                _runtime.ImportConfig(dialog.FileName);
+                _initializing = true;
+                BlockAgentCheck.IsChecked = _runtime.Config.BlockEasiAgentStartup;
+                TakeoverCheck.IsChecked = _runtime.Config.TakeOverLoginQr;
+                RotationCheck.IsChecked = _runtime.Config.UserListRotationEnabled;
+                RotationSizeCombo.SelectedIndex = SeewoUserListRotationService.NormalizeGroupSize(_runtime.Config.UserListRotationGroupSize) == 4 ? 0 : 1;
+                PasswordProtectCheck.IsChecked = _runtime.Config.UsePluginPassword;
+                _initializing = false;
+                PasswordStatus.Text = string.IsNullOrEmpty(_runtime.Config.PluginPasswordHash) ? "尚未设置应用密码" : "已设置应用密码";
+            }
             catch (Exception ex) { MessageBox.Show("导入失败：" + ex.Message, "导入配置", MessageBoxButton.OK, MessageBoxImage.Error); }
         }
 
