@@ -4,24 +4,6 @@
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="希沃自动登录" Height="720" Width="1120" MinHeight="600" MinWidth="900" ResizeMode="CanResize" ExtendsContentIntoTitleBar="True"
     WindowStartupLocation="CenterScreen" Loaded="Window_Loaded" Closing="Window_Closing">
-    <ui:FluentWindow.Resources>
-        <ContextMenu x:Key="TrayContextMenu"
-                     Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
-            <MenuItem Header="打开主界面" Click="TrayOpen_Click">
-                <MenuItem.Icon>
-                    <ui:SymbolIcon Symbol="AppWindow24" />
-                </MenuItem.Icon>
-            </MenuItem>
-            <Separator />
-            <MenuItem Header="退出程序" Click="TrayExit_Click">
-                <MenuItem.Icon>
-                    <ui:SymbolIcon Symbol="Power24" />
-                </MenuItem.Icon>
-            </MenuItem>
-        </ContextMenu>
-    </ui:FluentWindow.Resources>
     <Grid x:Name="RootGrid" Background="{DynamicResource ApplicationBackgroundBrush}">
         <Grid.RowDefinitions><RowDefinition Height="40"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
