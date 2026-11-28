@@ -54,6 +54,28 @@ namespace SeewoAutoLogin.App
                 OnQrTokenValidated, _rotation);
             _gateway.LogMessage += Log;
             _gateway.ScanLoginCaptured += OnScanLoginCaptured;
+            // The desktop host must explicitly approve terminating EasiAgent before taking over TCP 24300.
+            _gateway.ConfirmStopEasiAgent = (processId, executablePath) =>
+            {
+                var message = "检测到希沃 EasiAgent 正在占用 SSO 端口 24300。\n\n" +
+                              $"进程 ID：{processId}\n程序路径：{executablePath ?? "未知"}\n\n" +
+                              "停止该进程可能中断正在使用的希沃白板功能。是否继续停止并接管端口？";
+                try
+                {
+                    return System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+                        System.Windows.MessageBox.Show(
+                            message,
+                            "确认接管 SSO 端口",
+                            System.Windows.MessageBoxButton.YesNo,
+                            System.Windows.MessageBoxImage.Warning,
+                            System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes) == true;
+                }
+                catch (Exception ex)
+                {
+                    Log("无法显示 EasiAgent 停止确认窗口，已取消端口接管：" + ex.Message);
+                    return false;
+                }
+            };
             try
             {
                 _gateway.Start();
@@ -196,13 +218,18 @@ namespace SeewoAutoLogin.App
             var json = PluginConfigStore.IsEncrypted(content)
                 ? (PluginConfigStore.TryDecrypt(content, out var decrypted) ? decrypted : throw new InvalidDataException("配置文件解密失败。"))
                 : content;
-            Config = JsonSerializer.Deserialize<PluginConfig>(json) ?? new PluginConfig();
+            var importedConfig = JsonSerializer.Deserialize<PluginConfig>(json) ?? new PluginConfig();
+
+            // Reconcile the machine-level IFEO state in both directions before committing
+            // the imported config, so a failed registry operation cannot silently desync UI and OS.
+            var blockError = importedConfig.BlockEasiAgentStartup
+                ? EasiAgentStartupBlocker.ApplyBlock()
+                : EasiAgentStartupBlocker.RemoveBlock();
+            if (!string.IsNullOrEmpty(blockError))
+                throw new InvalidOperationException("导入配置时同步 EasiAgent 启动阻止状态失败：" + blockError);
+
+            Config = importedConfig;
             SaveConfig();
-            if (Config.BlockEasiAgentStartup)
-            {
-                var blockError = EasiAgentStartupBlocker.ApplyBlock();
-                if (!string.IsNullOrEmpty(blockError)) Log("导入后恢复阻止 EasiAgent 失败：" + blockError);
-            }
             if (Config.TakeOverLoginQr && GatewayRunning)
             {
                 var takeoverError = ApplyUcHostOverride();
