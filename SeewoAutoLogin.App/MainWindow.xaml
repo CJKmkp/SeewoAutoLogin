@@ -2,11 +2,13 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    Title="希沃自动登录" Height="720" Width="1120" MinHeight="600" MinWidth="900" ResizeMode="CanResize"
+    Title="希沃自动登录" Height="720" Width="1120" MinHeight="600" MinWidth="900" ResizeMode="CanResize" ExtendsContentIntoTitleBar="True"
     WindowStartupLocation="CenterScreen" Loaded="Window_Loaded" Closing="Window_Closing">
     <Grid x:Name="RootGrid" Background="{DynamicResource ApplicationBackgroundBrush}">
+        <Grid.RowDefinitions><RowDefinition Height="40"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <Grid.ColumnDefinitions><ColumnDefinition Width="230"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-        <Border Grid.Column="0" Background="{DynamicResource ApplicationBackgroundBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0,0,1,0">
+        <ui:TitleBar Grid.Row="0" Grid.ColumnSpan="2" Title="希沃自动登录" ShowMinimize="True" ShowMaximize="True" ShowClose="True"/>
+        <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource ApplicationBackgroundBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0,0,1,0">
             <DockPanel Margin="18,22">
                 <StackPanel DockPanel.Dock="Top">
                     <StackPanel Orientation="Horizontal" Margin="4,0,0,30">
@@ -46,7 +48,7 @@
                 </StackPanel>
             </DockPanel>
         </Border>
-        <Grid x:Name="MainContent" Grid.Column="1" Margin="28,24,28,20">
+        <Grid x:Name="MainContent" Grid.Row="1" Grid.Column="1" Margin="28,24,28,20">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="150"/></Grid.RowDefinitions>
             <StackPanel Grid.Row="0" Margin="0,0,0,22">
                 <TextBlock x:Name="PageTitle" Text="账号管理" FontSize="27" FontWeight="SemiBold"/>
@@ -139,7 +141,7 @@
                 </DockPanel>
             </Border>
         </Grid>
-        <Border x:Name="LockOverlay" Grid.ColumnSpan="2" Background="#EFFFFFFF" Panel.ZIndex="100" Visibility="Collapsed">
+        <Border x:Name="LockOverlay" Grid.RowSpan="2" Grid.ColumnSpan="2" Background="#EFFFFFFF" Panel.ZIndex="100" Visibility="Collapsed">
             <Border Width="400" Padding="28" CornerRadius="16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel>
                     <ui:SymbolIcon Symbol="LockClosed48" FontSize="40" HorizontalAlignment="Center" Margin="0,0,0,16"/>
