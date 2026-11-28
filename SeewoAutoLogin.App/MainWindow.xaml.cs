@@ -27,9 +27,8 @@ namespace SeewoAutoLogin.App
             _runtime.LogMessage += AppendLog;
             _runtime.AccountsChanged += RefreshAccounts;
             _runtime.Qr.StateChanged += Qr_StateChanged;
-            _runtime.Start();
             RefreshAccounts();
-            GatewayStatus.Text = _runtime.GatewayRunning ? $"SSO 网关运行中 · 127.0.0.1:{_runtime.GatewayPort}" : "SSO 网关未启动（端口可能被占用）";
+            GatewayStatus.Text = "正在启动 SSO 网关…";
             BlockAgentCheck.IsChecked = _runtime.Config.BlockEasiAgentStartup;
             TakeoverCheck.IsChecked = _runtime.Config.TakeOverLoginQr;
             RotationCheck.IsChecked = _runtime.Config.UserListRotationEnabled;
@@ -42,6 +41,22 @@ namespace SeewoAutoLogin.App
                 MainContent.IsEnabled = false;
                 LockOverlay.Visibility = Visibility.Visible;
                 UnlockPasswordBox.Focus();
+            }
+        }
+
+        private async void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                await Task.Run(() => _runtime.Start());
+                GatewayStatus.Text = _runtime.GatewayRunning
+                    ? $"SSO 网关运行中 · 127.0.0.1:{_runtime.GatewayPort}"
+                    : "SSO 网关未启动（端口可能被占用）";
+            }
+            catch (Exception ex)
+            {
+                GatewayStatus.Text = "SSO 网关启动失败：" + ex.Message;
+                AppendLog("后台初始化失败：" + ex);
             }
         }
 
