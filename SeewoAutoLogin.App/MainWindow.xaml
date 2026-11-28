@@ -29,7 +29,7 @@
                         <Button.ContentTemplate><DataTemplate><StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="PlugConnected24" Margin="0,0,12,0"/><TextBlock Text="SSO 与系统集成" VerticalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
                     </Button>
                     <Button Content="安全设置" HorizontalContentAlignment="Left" Padding="12,10" Margin="0,2" Click="NavigateSecurity_Click">
-                        <Button.ContentTemplate><DataTemplate><StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="ShieldLock24" Margin="0,0,12,0"/><TextBlock Text="安全设置" VerticalAlignment="Center"/></StackPanel></Button.ContentTemplate>
+                        <Button.ContentTemplate><DataTemplate><StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="ShieldLock24" Margin="0,0,12,0"/><TextBlock Text="安全设置" VerticalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
                     </Button>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom" Margin="4,0,4,0">
