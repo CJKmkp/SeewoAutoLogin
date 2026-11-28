@@ -14,22 +14,20 @@ namespace SeewoAutoLogin
     /// </summary>
     internal static class SsoGatewayPermissionSetup
     {
-        private static readonly string[] UrlPrefixes =
-        {
-            "http://localhost:24300/",
-            "http://127.0.0.1:24300/",
-            "http://local.id.seewo.com:24300/"
-        };
-
-        internal static bool TryRunElevated(out string error)
+        internal static bool TryRunElevated(int port, bool configureHosts, out string error)
         {
             error = null;
             string hostsTempPath = null;
 
             try
             {
-                if (!TryPrepareHostsPayload(out hostsTempPath, out error))
-                    return false;
+                // hosts 冲突只阻止修改 hosts，不应阻止 localhost/127.0.0.1 的网关监听。
+                // 其他 hosts 准备错误也单独报告，URL ACL 仍可独立配置。
+                string hostsWarning = null;
+                if (configureHosts && !TryPrepareHostsPayload(out hostsTempPath, out hostsWarning))
+                {
+                    hostsTempPath = null;
+                }
 
                 var userName = WindowsIdentity.GetCurrent().Name;
                 if (string.IsNullOrWhiteSpace(userName) || userName.IndexOf('"') >= 0)
@@ -40,7 +38,13 @@ namespace SeewoAutoLogin
 
                 // netsh add 不会覆盖已存在的 URL ACL。已存在的正确 ACL 会在后续
                 // 普通权限 HttpListener 重试时验证；冲突 ACL 则保持原样并导致重试失败。
-                var commands = UrlPrefixes.Select(prefix =>
+                var urlPrefixes = new[]
+                {
+                    "http://localhost:" + port + "/",
+                    "http://127.0.0.1:" + port + "/",
+                    "http://local.id.seewo.com:" + port + "/"
+                };
+                var commands = urlPrefixes.Select(prefix =>
                     "netsh.exe http add urlacl url=" + prefix +
                     " user=\"" + userName + "\" listen=yes delegate=no >nul 2>&1").ToList();
 
@@ -96,6 +100,7 @@ namespace SeewoAutoLogin
                     }
                 }
 
+                error = hostsWarning;
                 return true;
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
