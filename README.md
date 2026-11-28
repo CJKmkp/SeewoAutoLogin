@@ -95,7 +95,7 @@ ICC-CE 插件，用于管理希沃账号，并为希沃白板提供快捷登录�
 
 ## SSO 网关权限（首次配置一次）
 
-SSO 网关使用 Windows `HttpListener`。正常运行不需要管理员权限；但 Windows HTTP.sys 必须预先允许当前用户注册以下本地 URL 前缀。请以管理员身份运行 `scripts/Configure-SeewoSsoGateway.ps1`。脚本会为运行脚本的 Windows 用户配置 URL ACL，并在 hosts 中缺少该映射时备份后添加 `local.id.seewo.com → 127.0.0.1`。完成后关闭管理员 PowerShell，以普通权限启动 ICC-CE。
+SSO 网关使用 Windows `HttpListener`。正常运行不需要管理员权限；但 Windows HTTP.sys 必须预先允许当前用户注册以下本地 URL 前缀。请从对应版本的 [GitHub Release](https://github.com/CJKmkp/SeewoAutoLogin/releases) 单独下载 `Configure-SeewoSsoGateway.ps1`（该脚本作为独立 Release 资产分发，不包含在 `.icpx` 插件包内），然后以管理员身份运行。脚本会为日常使用的 Windows 用户配置 URL ACL，并在 hosts 中缺少该映射时备份后添加 `local.id.seewo.com → 127.0.0.1`。完成后关闭管理员 PowerShell，以普通权限启动 ICC-CE。
 
 脚本不会主动删除或覆盖已有 URL ACL；若前缀已被其它账户保留，会停止并提示检查，而不是擅自替换系统配置。若 hosts 中已经存在指向非回环地址的同名映射，脚本也会停止，需先人工检查该配置。
 
@@ -111,7 +111,7 @@ dotnet restore SeewoAutoLogin.csproj
 dotnet build SeewoAutoLogin.csproj -c Release
 ```
 
-GitHub Actions 支持推送 `v*` 标签或手动运行工作流，并自动构建、打包和发布 `.icpx` 文件。
+GitHub Actions 会自动构建、打包 `.icpx`，并将 SSO 一次性配置脚本作为独立 Release 资产发布；工作流运行也会单独上传该脚本 Artifact。
 
 ## 发布包安装
 
@@ -119,6 +119,7 @@ GitHub Actions 支持推送 `v*` 标签或手动运行工作流，并自动构�
 
 ```text
 com.icc.seewo-autologin.icpx
+Configure-SeewoSsoGateway.ps1  # 首次配置 SSO 权限时另行下载
 ```
 
 将文件复制到：
