@@ -10,7 +10,5 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../SeewoAutoLogin.Core/SeewoAutoLogin.Core.csproj" />
-    <PackageReference Include="iNKORE.UI.WPF.Modern" Version="0.10.2.1" />
-    <PackageReference Include="iNKORE.UI.WPF" Version="1.2.8" />
   </ItemGroup>
 </Project>
