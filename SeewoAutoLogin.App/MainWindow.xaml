@@ -63,12 +63,12 @@
                                         <TextBlock Text="账号列表" FontSize="17" FontWeight="SemiBold"/>
                                         <TextBlock Text="点击账号即可切换当前活动账号" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,0"/>
                                     </StackPanel>
-                                    <Button Content="删除所选" Click="RemoveAccount_Click" DockPanel.Dock="Right" Margin="Auto,0,0,0" Padding="10,6"/>
+                                    <Button Content="删除所选" Click="RemoveAccount_Click" DockPanel.Dock="Right" Margin="12,0,0,0" Padding="10,6"/>
                                 </StackPanel>
                                 <ListBox x:Name="AccountsList" SelectionChanged="AccountsList_SelectionChanged" DisplayMemberPath="DisplayName" MinHeight="300" BorderThickness="0" Background="Transparent"/>
                             </DockPanel>
                         </Border>
-                        <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="18">
+                        <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="18" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="账号列表轮换" FontSize="17" FontWeight="SemiBold"/>
                                 <TextBlock Text="控制 SSO 对外展示账号的分组策略。" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,12"/>
@@ -79,6 +79,11 @@
                                         <ComboBoxItem Content="4 个账号" Tag="4"/><ComboBoxItem Content="6 个账号" Tag="6"/>
                                     </ComboBox>
                                 </StackPanel>
+                                <Separator Margin="0,14"/>
+                                <TextBlock Text="系统集成" FontSize="17" FontWeight="SemiBold"/>
+                                <TextBlock Text="以下选项可能修改当前 Windows 用户的希沃组件行为。" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,10"/>
+                                <CheckBox x:Name="BlockAgentCheck" Content="阻止 EasiAgent 启动（当前用户 IFEO）" Checked="BlockAgent_Changed" Unchecked="BlockAgent_Changed" Margin="0,5"/>
+                                <CheckBox x:Name="TakeoverCheck" Content="接管希沃白板登录二维码（UcHost 代理）" Checked="Takeover_Changed" Unchecked="Takeover_Changed" Margin="0,5"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -87,9 +92,9 @@
                             <StackPanel>
                                 <TextBlock Text="账号密码登录" FontSize="17" FontWeight="SemiBold"/>
                                 <TextBlock Text="使用希沃账号中心凭据添加账号。" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,14"/>
-                                <TextBox x:Name="UsernameBox" PlaceholderText="希沃账号" Margin="0,0,0,9"/>
-                                <PasswordBox x:Name="PasswordBox" PlaceholderText="密码" Margin="0,0,0,9"/>
-                                <TextBox x:Name="DisplayNameBox" PlaceholderText="显示名称（可选）" Margin="0,0,0,12"/>
+                                <ui:TextBox x:Name="UsernameBox" PlaceholderText="希沃账号" Margin="0,0,0,9"/>
+                                <ui:PasswordBox x:Name="PasswordBox" PlaceholderText="密码" Margin="0,0,0,9"/>
+                                <ui:TextBox x:Name="DisplayNameBox" PlaceholderText="显示名称（可选）" Margin="0,0,0,12"/>
                                 <Button x:Name="LoginButton" Content="登录并保存账号" Click="Login_Click" HorizontalAlignment="Stretch" Padding="10,8"/>
                                 <TextBlock x:Name="LoginStatus" TextWrapping="Wrap" Margin="0,9,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
                             </StackPanel>
@@ -108,6 +113,19 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="18" Margin="0,14,0,0">
+                            <StackPanel>
+                                <TextBlock Text="应用安全" FontSize="17" FontWeight="SemiBold"/>
+                                <TextBlock Text="为独立管理界面设置访问密码。" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,10"/>
+                                <CheckBox x:Name="PasswordProtectCheck" Content="启用应用密码保护" Checked="PasswordProtect_Changed" Unchecked="PasswordProtect_Changed" Margin="0,4"/>
+                                <ui:PasswordBox x:Name="NewAppPasswordBox" PlaceholderText="新应用密码" Margin="0,8,0,8"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="设置密码" Click="SetAppPassword_Click" Padding="11,6" Margin="0,0,8,0"/>
+                                    <Button Content="清除密码" Click="ClearAppPassword_Click" Padding="11,6"/>
+                                </StackPanel>
+                                <TextBlock x:Name="PasswordStatus" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Grid>
             </ScrollViewer>
@@ -117,7 +135,7 @@
                         <ui:SymbolIcon Symbol="TextBulletListSquare24" Margin="0,0,8,0"/>
                         <TextBlock Text="运行日志" FontWeight="SemiBold"/>
                     </StackPanel>
-                    <TextBox x:Name="LogBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11" BorderThickness="0" Background="Transparent"/>
+                    <ui:TextBox x:Name="LogBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11" BorderThickness="0" Background="Transparent"/>
                 </DockPanel>
             </Border>
         </Grid>
@@ -127,7 +145,7 @@
                     <ui:SymbolIcon Symbol="LockClosed48" FontSize="40" HorizontalAlignment="Center" Margin="0,0,0,16"/>
                     <TextBlock Text="需要验证身份" FontSize="23" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                     <TextBlock Text="请输入应用密码以继续" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,8,0,18" HorizontalAlignment="Center"/>
-                    <PasswordBox x:Name="UnlockPasswordBox" PlaceholderText="应用密码" Padding="10" Margin="0,0,0,12"/>
+                    <ui:PasswordBox x:Name="UnlockPasswordBox" PlaceholderText="应用密码" Padding="10" Margin="0,0,0,12"/>
                     <Button Content="解锁" Click="Unlock_Click" Padding="10,8" HorizontalAlignment="Stretch"/>
                     <TextBlock x:Name="UnlockStatus" Foreground="#DC2626" Margin="0,10,0,0" HorizontalAlignment="Center"/>
                 </StackPanel>
