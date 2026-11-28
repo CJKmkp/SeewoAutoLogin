@@ -248,6 +248,13 @@ namespace SeewoAutoLogin.App
                 PasswordProtectCheck.IsChecked = _runtime.Config.UsePluginPassword;
                 _initializing = false;
                 PasswordStatus.Text = string.IsNullOrEmpty(_runtime.Config.PluginPasswordHash) ? "尚未设置应用密码" : "已设置应用密码";
+                if (_runtime.Config.UsePluginPassword && !string.IsNullOrEmpty(_runtime.Config.PluginPasswordHash))
+                {
+                    MainContent.IsEnabled = false;
+                    LockOverlay.Visibility = Visibility.Visible;
+                    UnlockPasswordBox.Clear();
+                    UnlockPasswordBox.Focus();
+                }
             }
             catch (Exception ex) { MessageBox.Show("导入失败：" + ex.Message, "导入配置", MessageBoxButton.OK, MessageBoxImage.Error); }
         }
