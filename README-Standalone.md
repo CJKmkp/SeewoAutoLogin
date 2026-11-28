@@ -23,3 +23,10 @@ dotnet build SeewoAutoLogin.App/SeewoAutoLogin.App.csproj -c Release
 - `SeewoAutoLogin.Core`：复用的认证、扫码、会话保护、SSO 和系统集成代码。
 - `SeewoAutoLogin.App`：独立 WPF 可执行程序。
 - 根目录 `SeewoAutoLogin.csproj`：原 ICC-CE 插件入口，继续由宿主加载。
+## 后台运行与系统托盘
+
+- 点击窗口右上角关闭按钮或按 Alt+F4：隐藏到系统托盘，不会停止 SSO 网关。
+- 点击最小化按钮：自动隐藏到系统托盘，避免占用任务栏。
+- 双击托盘图标，或在托盘右键菜单选择“打开主界面”：恢复窗口。
+- 在托盘右键菜单选择“退出程序”：真正退出应用，停止 SSO 网关并释放托盘资源。
+- 应用隐藏后仍由当前用户会话维持运行；注销用户或关闭 Windows 时，进程随会话结束。
