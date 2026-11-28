@@ -418,7 +418,7 @@ namespace SeewoAutoLogin.App
                 return;
 
             var menu = new ContextMenu();
-            menu.SetResourceReference(FrameworkElement.BackgroundProperty, "CardBackgroundFillColorDefaultBrush");
+            menu.SetResourceReference(Control.BackgroundProperty, "CardBackgroundFillColorDefaultBrush");
             menu.SetResourceReference(Control.ForegroundProperty, "TextFillColorPrimaryBrush");
             menu.SetResourceReference(Control.BorderBrushProperty, "ControlStrokeColorDefaultBrush");
 
