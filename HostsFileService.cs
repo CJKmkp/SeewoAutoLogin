@@ -98,8 +98,6 @@ namespace SeewoAutoLogin
 
                     var (text, encoding) = Decode(File.ReadAllBytes(HostsPath));
                     var lines = SplitLines(text).ToList();
-                    var changed = false;
-
                     for (var i = 0; i < lines.Count; i++)
                     {
                         var line = lines[i].Trim();
