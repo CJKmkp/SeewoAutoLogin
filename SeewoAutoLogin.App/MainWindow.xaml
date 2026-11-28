@@ -56,9 +56,9 @@
             </StackPanel>
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                 <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="1.08*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="0,0,14,0">
-                        <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="18" Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions><ColumnDefinition x:Name="ContentLeftColumn" Width="1.08*"/><ColumnDefinition x:Name="ContentRightColumn" Width="*"/></Grid.ColumnDefinitions>
+                    <StackPanel x:Name="LeftPageContent" Grid.Column="0" Margin="0,0,14,0">
+                        <Border x:Name="AccountsCard" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="18" Margin="0,0,0,14">
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,14">
                                     <StackPanel>
@@ -70,7 +70,7 @@
                                 <ListBox x:Name="AccountsList" SelectionChanged="AccountsList_SelectionChanged" DisplayMemberPath="DisplayName" MinHeight="300" BorderThickness="0" Background="Transparent"/>
                             </DockPanel>
                         </Border>
-                        <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="18" Margin="0,0,0,14">
+                        <Border x:Name="IntegrationCard" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="18" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="账号列表轮换" FontSize="17" FontWeight="SemiBold"/>
                                 <TextBlock Text="控制 SSO 对外展示账号的分组策略。" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,12"/>
@@ -89,8 +89,8 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <StackPanel Grid.Column="1">
-                        <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="18" Margin="0,0,0,14">
+                    <StackPanel x:Name="RightPageContent" Grid.Column="1">
+                        <Border x:Name="PasswordLoginCard" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="18" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="账号密码登录" FontSize="17" FontWeight="SemiBold"/>
                                 <TextBlock Text="使用希沃账号中心凭据添加账号。" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,14"/>
@@ -101,7 +101,7 @@
                                 <TextBlock x:Name="LoginStatus" TextWrapping="Wrap" Margin="0,9,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
                             </StackPanel>
                         </Border>
-                        <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="18">
+                        <Border x:Name="QrLoginCard" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="18">
                             <StackPanel>
                                 <TextBlock Text="希沃官方扫码登录" FontSize="17" FontWeight="SemiBold"/>
                                 <TextBlock Text="二维码由希沃官方账号中心签发，扫码会话凭据由当前 Windows 用户 DPAPI 保护。" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,10"/>
@@ -115,7 +115,7 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                        <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="18" Margin="0,14,0,0">
+                        <Border x:Name="SecurityCard" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="18" Margin="0,14,0,0">
                             <StackPanel>
                                 <TextBlock Text="应用安全" FontSize="17" FontWeight="SemiBold"/>
                                 <TextBlock Text="为独立管理界面设置访问密码。" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,10"/>
