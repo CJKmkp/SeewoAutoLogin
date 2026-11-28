@@ -15,7 +15,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="SeewoAutoLogin.Core/SeewoAutoLogin.Core.csproj" />
-    <Compile Remove="Models.cs;PluginConfigStore.cs;PortInspection.cs;QrLoginCoordinator.cs;QrLoginModels.cs;QrSessionStore.cs;SeewoAuthService.cs;SeewoQrLoginClient.cs;SeewoSsoGateway.cs;SeewoUserListRotationService.cs;EasiAgentStartupBlocker.cs;EasiNoteUcHostOverride.cs;SeewoAutoLogin.App/**/*.cs;SeewoAutoLogin.Core/**/*.cs" />
+    <Compile Remove="Models.cs;PluginConfigStore.cs;PortInspection.cs;HostsFileService.cs;QrLoginCoordinator.cs;QrLoginModels.cs;QrSessionStore.cs;SeewoAuthService.cs;SeewoQrLoginClient.cs;SeewoSsoGateway.cs;SeewoUserListRotationService.cs;EasiAgentStartupBlocker.cs;EasiNoteUcHostOverride.cs;SeewoAutoLogin.App/**/*.cs;SeewoAutoLogin.Core/**/*.cs" />
     <Page Remove="SeewoAutoLogin.App/**/*.xaml" />
     <ApplicationDefinition Remove="SeewoAutoLogin.App/App.xaml" />
     <None Include="manifest.json" CopyToOutputDirectory="PreserveNewest" />
