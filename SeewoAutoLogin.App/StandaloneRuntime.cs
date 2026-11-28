@@ -28,6 +28,7 @@ namespace SeewoAutoLogin.App
         public int GatewayPort => _gateway?.Port ?? SeewoSsoGateway.SeewoExpectedPort;
         public event Action<string> LogMessage;
         public event Action AccountsChanged;
+        public Func<string, bool> ConfirmStopEasiAgent { get; set; }
 
         public StandaloneRuntime()
         {
@@ -60,16 +61,7 @@ namespace SeewoAutoLogin.App
                 var message = "检测到希沃 EasiAgent 正在占用 SSO 端口 24300。\n\n" +
                               $"进程 ID：{processId}\n程序路径：{executablePath ?? "未知"}\n\n" +
                               "停止该进程可能中断正在使用的希沃白板功能。是否继续停止并接管端口？";
-                try
-                {
-                    return System.Windows.Application.Current?.Dispatcher.Invoke(() =>
-                        System.Windows.MessageBox.Show(
-                            message,
-                            "确认接管 SSO 端口",
-                            System.Windows.MessageBoxButton.YesNo,
-                            System.Windows.MessageBoxImage.Warning,
-                            System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes) == true;
-                }
+                try { return ConfirmStopEasiAgent?.Invoke(message) == true; }
                 catch (Exception ex)
                 {
                     Log("无法显示 EasiAgent 停止确认窗口，已取消端口接管：" + ex.Message);
