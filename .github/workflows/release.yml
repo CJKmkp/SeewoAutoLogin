@@ -29,3 +29,19 @@ jobs:
       create_release: true
       release_tag: ${{ inputs.tag }}
     secrets: inherit
+
+  setup-script:
+    name: Attach SSO gateway setup script
+    runs-on: windows-latest
+    needs: release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Attach setup script to manual release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          gh release upload $env:RELEASE_TAG scripts/Configure-SeewoSsoGateway.ps1 --clobber --repo $env:REPOSITORY
+          if ($LASTEXITCODE -ne 0) { throw "Failed to attach setup script to release $env:RELEASE_TAG" }

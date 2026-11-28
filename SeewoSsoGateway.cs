@@ -123,7 +123,7 @@ namespace SeewoAutoLogin
             // 1) 首选端口：只有确认占用者是希沃 EasiAgent 时才结束它，并在端口释放前重试。
             if (TryStartAtPort(SeewoExpectedPort, allowEasiAgentHandoff: true, out var error))
             {
-                EnsureHostsMappingAfterListenerStart(hostsState);
+                EnsureHostsMappingAfterListenerStart(hostsState, SeewoExpectedPort);
                 CompleteStartup(SeewoExpectedPort);
                 return;
             }
@@ -150,7 +150,7 @@ namespace SeewoAutoLogin
                     Log($"[WARN] 首选端口 {SeewoExpectedPort} 被其它程序占用" +
                         $"（{PortInspection.DescribeListener(SeewoExpectedPort)}），SSO 网关已改用 {port}；" +
                         $"希沃固定请求 {SeewoExpectedPort}，在其被释放前不会出现快捷登录入口。");
-                    EnsureHostsMappingAfterListenerStart(hostsState);
+                    EnsureHostsMappingAfterListenerStart(hostsState, port);
                     CompleteStartup(port);
                     return;
                 }
@@ -161,13 +161,13 @@ namespace SeewoAutoLogin
                 $"最后一次错误：{error?.Message ?? "未知"}", error);
         }
 
-        private void EnsureHostsMappingAfterListenerStart(HostsFileService.MappingState initialState)
+        private void EnsureHostsMappingAfterListenerStart(HostsFileService.MappingState initialState, int port)
         {
             if (initialState == HostsFileService.MappingState.WrongIp ||
                 HostsFileService.HasLoopbackMapping())
                 return;
 
-            if (SsoGatewayPermissionSetup.TryRunElevated(out var setupError) &&
+            if (SsoGatewayPermissionSetup.TryRunElevated(port, configureHosts: true, out var setupError) &&
                 HostsFileService.HasLoopbackMapping())
             {
                 Log("已通过一次性 UAC 配置完成 hosts 映射；ICC-CE 仍以当前普通权限运行");
@@ -216,13 +216,16 @@ namespace SeewoAutoLogin
                     if (IsAccessDenied(ex))
                     {
                         Log($"[WARN] SSO 网关端口 {port} 的 URL ACL 尚未允许当前用户，尝试通过 UAC 执行一次性配置");
-                        if (SsoGatewayPermissionSetup.TryRunElevated(out var setupError))
+                        var hasHostsConflict = HostsFileService.Inspect() == HostsFileService.MappingState.WrongIp;
+                        if (SsoGatewayPermissionSetup.TryRunElevated(port, configureHosts: !hasHostsConflict, out var setupError))
                         {
+                            if (!string.IsNullOrEmpty(setupError))
+                                Log($"[WARN] URL ACL 已配置，但 hosts 未修改：{setupError}");
                             try
                             {
                                 ResetListener(port);
                                 _listener.Start();
-                                Log("SSO 网关 URL ACL 一次性配置完成；当前 ICC-CE 未提权");
+                                Log($"SSO 网关端口 {port} 的 URL ACL 一次性配置完成；当前 ICC-CE 未提权");
                                 return true;
                             }
                             catch (Exception retryException)
