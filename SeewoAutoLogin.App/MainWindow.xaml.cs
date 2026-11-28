@@ -88,9 +88,11 @@ namespace SeewoAutoLogin.App
             var showLeft = page == "accounts" || page == "integration";
             var showRight = isLoginPage || page == "security";
 
-            // 登录页只有右侧容器中的两个登录功能卡片需要显示。
-            // 将该容器横跨两列，避免左侧空列造成页面内容挤在右边。
-            ContentLeftColumn.Width = showLeft ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+            // 登录页将右侧登录卡片容器放到第一列并横跨两列；
+            // 第一列必须保留可用宽度，第二列收起，避免两列同时为 0。
+            ContentLeftColumn.Width = showLeft || isLoginPage
+                ? new GridLength(1, GridUnitType.Star)
+                : new GridLength(0);
             ContentRightColumn.Width = showRight && !isLoginPage
                 ? new GridLength(1, GridUnitType.Star)
                 : new GridLength(0);
