@@ -132,7 +132,7 @@ namespace SeewoAutoLogin
                 }
 
                 var bytes = File.ReadAllBytes(hostsPath);
-                var (text, encoding, offset) = DecodeHosts(bytes);
+                var (text, encoding) = DecodeHosts(bytes);
                 var hasLoopback = false;
                 var hasConflict = false;
 
@@ -172,7 +172,12 @@ namespace SeewoAutoLogin
                 Buffer.BlockCopy(bytes, 0, updated, 0, bytes.Length);
                 Buffer.BlockCopy(append, 0, updated, bytes.Length, append.Length);
 
-                tempPath = Path.Combine(Path.GetTempPath(),
+                // 使用公共文档目录作为短暂中转文件，确保用户通过 UAC 输入另一管理员账户时，
+                // 提权进程也能读取该文件；完成后立即删除。
+                var sharedTempDirectory = Environment.GetFolderPath(Environment.SpecialFolder.CommonDocuments);
+                if (string.IsNullOrWhiteSpace(sharedTempDirectory) || !Directory.Exists(sharedTempDirectory))
+                    sharedTempDirectory = Path.GetTempPath();
+                tempPath = Path.Combine(sharedTempDirectory,
                     "SeewoAutoLogin-hosts-" + Guid.NewGuid().ToString("N") + ".tmp");
                 File.WriteAllBytes(tempPath, updated);
                 return true;
@@ -184,25 +189,25 @@ namespace SeewoAutoLogin
             }
         }
 
-        private static (string Text, Encoding Encoding, int Offset) DecodeHosts(byte[] bytes)
+        private static (string Text, Encoding Encoding) DecodeHosts(byte[] bytes)
         {
             if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
-                return (Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3), new UTF8Encoding(false), 3);
+                return (Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3), new UTF8Encoding(false));
 
             if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE)
-                return (Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2), new UnicodeEncoding(false, false), 2);
+                return (Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2), new UnicodeEncoding(false, false));
 
             if (bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF)
-                return (Encoding.BigEndianUnicode.GetString(bytes, 2, bytes.Length - 2), new UnicodeEncoding(true, false), 2);
+                return (Encoding.BigEndianUnicode.GetString(bytes, 2, bytes.Length - 2), new UnicodeEncoding(true, false));
 
             try
             {
                 var strictUtf8 = new UTF8Encoding(false, true);
-                return (strictUtf8.GetString(bytes), new UTF8Encoding(false), 0);
+                return (strictUtf8.GetString(bytes), new UTF8Encoding(false));
             }
             catch
             {
-                return (Encoding.Latin1.GetString(bytes), Encoding.Latin1, 0);
+                return (Encoding.Latin1.GetString(bytes), Encoding.Latin1);
             }
         }
     }
