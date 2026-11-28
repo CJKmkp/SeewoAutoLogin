@@ -28,6 +28,7 @@ namespace SeewoAutoLogin.App
             _runtime.AccountsChanged += RefreshAccounts;
             _runtime.Qr.StateChanged += Qr_StateChanged;
             RefreshAccounts();
+            SetPage("账号管理", "管理已保存的希沃账号，并选择当前用于 SSO 登录的账号。", "accounts");
             GatewayStatus.Text = "正在启动 SSO 网关…";
             BlockAgentCheck.IsChecked = _runtime.Config.BlockEasiAgentStartup;
             TakeoverCheck.IsChecked = _runtime.Config.TakeOverLoginQr;
@@ -60,11 +61,44 @@ namespace SeewoAutoLogin.App
             }
         }
 
-        private void NavigateAccounts_Click(object sender, RoutedEventArgs e) => SetPage("账号管理", "管理已保存的希沃账号，选择当前用于 SSO 登录的账号。", AccountsList);
-        private void NavigateLogin_Click(object sender, RoutedEventArgs e) => SetPage("登录与扫码", "通过希沃账号密码或官方二维码安全添加账号。", UsernameBox);
-        private void NavigateIntegration_Click(object sender, RoutedEventArgs e) => SetPage("SSO 与系统集成", "配置本地 SSO 网关、账号轮换以及希沃白板系统接管。", BlockAgentCheck);
-        private void NavigateSecurity_Click(object sender, RoutedEventArgs e) => SetPage("安全设置", "管理独立应用访问密码与系统级集成选项。", PasswordProtectCheck);
-        private void SetPage(string title, string subtitle, FrameworkElement target) { PageTitle.Text = title; PageSubtitle.Text = subtitle; target?.BringIntoView(); }
+        private void NavigateAccounts_Click(object sender, RoutedEventArgs e) =>
+            SetPage("账号管理", "管理已保存的希沃账号，并选择当前用于 SSO 登录的账号。", "accounts");
+
+        private void NavigateLogin_Click(object sender, RoutedEventArgs e) =>
+            SetPage("登录与扫码", "通过希沃账号密码或官方二维码安全添加账号。", "login");
+
+        private void NavigateIntegration_Click(object sender, RoutedEventArgs e) =>
+            SetPage("SSO 与系统集成", "配置本地 SSO 网关、账号轮换以及希沃白板系统接管。", "integration");
+
+        private void NavigateSecurity_Click(object sender, RoutedEventArgs e) =>
+            SetPage("安全设置", "管理独立应用访问密码。", "security");
+
+        private void SetPage(string title, string subtitle, string page)
+        {
+            PageTitle.Text = title;
+            PageSubtitle.Text = subtitle;
+
+            AccountsCard.Visibility = page == "accounts" ? Visibility.Visible : Visibility.Collapsed;
+            IntegrationCard.Visibility = page == "integration" ? Visibility.Visible : Visibility.Collapsed;
+            PasswordLoginCard.Visibility = page == "login" ? Visibility.Visible : Visibility.Collapsed;
+            QrLoginCard.Visibility = page == "login" ? Visibility.Visible : Visibility.Collapsed;
+            SecurityCard.Visibility = page == "security" ? Visibility.Visible : Visibility.Collapsed;
+
+            var showLeft = page == "accounts" || page == "integration" || page == "login";
+            var showRight = page == "login" || page == "security";
+            ContentLeftColumn.Width = showLeft ? new GridLength(1.08, GridUnitType.Star) : new GridLength(0);
+            ContentRightColumn.Width = showRight
+                ? new GridLength(showLeft ? 1 : 1.08, GridUnitType.Star)
+                : new GridLength(0);
+            LeftPageContent.Margin = showLeft && showRight ? new Thickness(0, 0, 14, 0) : new Thickness(0);
+            RightPageContent.Visibility = showRight ? Visibility.Visible : Visibility.Collapsed;
+
+            var target = page == "accounts" ? (FrameworkElement)AccountsList
+                : page == "login" ? UsernameBox
+                : page == "integration" ? BlockAgentCheck
+                : PasswordProtectCheck;
+            target?.BringIntoView();
+        }
 
         private async void Login_Click(object sender, RoutedEventArgs e)
         {
