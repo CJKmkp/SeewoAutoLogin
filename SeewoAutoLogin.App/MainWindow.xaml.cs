@@ -401,21 +401,26 @@ namespace SeewoAutoLogin.App
 
         private void TrayIcon_MouseUp(object sender, Forms.MouseEventArgs e)
         {
-            if (e.Button != Forms.MouseButtons.Right)
+            if (e.Button != Forms.MouseButtons.Right || !GetCursorPos(out var point))
                 return;
 
-            Dispatcher.BeginInvoke(new Action(ShowTrayContextMenu));
+            // 在托盘消息回调中立即捕获鼠标位置，避免 Dispatcher 调度期间位置变化。
+            var screenPoint = new Point(point.X, point.Y);
+            Dispatcher.BeginInvoke(new Action(() => ShowTrayContextMenu(screenPoint)));
         }
 
-        private void ShowTrayContextMenu()
+        private void ShowTrayContextMenu(Point screenPoint)
         {
             if (_exitRequested || _runtimeDisposed)
                 return;
 
-            // NotifyIcon 的鼠标事件来自 WinForms 消息窗口，WPF 的 MousePoint
-            // 在此场景下可能拿不到可靠的鼠标坐标。直接读取屏幕坐标。
-            if (!GetCursorPos(out var point))
+            // GetCursorPos 返回物理像素；WPF Popup 的偏移量使用 DIP。
+            // 使用当前 WPF 窗口的 DPI 转换矩阵，避免系统缩放导致菜单错位。
+            var source = PresentationSource.FromVisual(this);
+            if (source?.CompositionTarget == null)
                 return;
+
+            var dipPoint = source.CompositionTarget.TransformFromDevice.Transform(screenPoint);
 
             var menu = new ContextMenu();
             menu.SetResourceReference(Control.BackgroundProperty, "CardBackgroundFillColorDefaultBrush");
@@ -434,8 +439,8 @@ namespace SeewoAutoLogin.App
 
             menu.PlacementTarget = this;
             menu.Placement = PlacementMode.AbsolutePoint;
-            menu.HorizontalOffset = point.X;
-            menu.VerticalOffset = point.Y;
+            menu.HorizontalOffset = dipPoint.X;
+            menu.VerticalOffset = dipPoint.Y;
             menu.IsOpen = true;
         }
 
