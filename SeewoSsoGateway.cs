@@ -108,16 +108,22 @@ namespace SeewoAutoLogin
         {
             if (IsRunning) return;
 
-            if (!HostsFileService.EnsureLoopbackMapping(out var hostsError))
+            var hostsState = HostsFileService.Inspect();
+            string hostsError = null;
+            if (hostsState == HostsFileService.MappingState.WrongIp)
             {
-                // 不阻断网关启动：UcHost 代理只依赖 127.0.0.1。但没有 hosts 映射时，
-                // 希沃请求 local.id.seewo.com 会解析到真实服务器，快捷登录不会出现，必须留痕。
-                Log($"[ERROR] hosts 映射不可用（{HostsFileService.DescribeState()}：{hostsError}）；希沃快捷登录可能不会出现");
+                hostsError = "local.id.seewo.com 已指向非回环地址";
+                Log($"[ERROR] hosts 映射冲突（{hostsError}）；为避免覆盖现有配置，不执行自动修复");
+            }
+            else if (!HostsFileService.EnsureLoopbackMapping(out hostsError))
+            {
+                Log($"[WARN] hosts 映射暂不可用（{HostsFileService.DescribeState()}：{hostsError}）");
             }
 
             // 1) 首选端口：只有确认占用者是希沃 EasiAgent 时才结束它，并在端口释放前重试。
             if (TryStartAtPort(SeewoExpectedPort, allowEasiAgentHandoff: true, out var error))
             {
+                EnsureHostsMappingAfterListenerStart(hostsState);
                 CompleteStartup(SeewoExpectedPort);
                 return;
             }
@@ -144,6 +150,7 @@ namespace SeewoAutoLogin
                     Log($"[WARN] 首选端口 {SeewoExpectedPort} 被其它程序占用" +
                         $"（{PortInspection.DescribeListener(SeewoExpectedPort)}），SSO 网关已改用 {port}；" +
                         $"希沃固定请求 {SeewoExpectedPort}，在其被释放前不会出现快捷登录入口。");
+                    EnsureHostsMappingAfterListenerStart(hostsState);
                     CompleteStartup(port);
                     return;
                 }
@@ -152,6 +159,23 @@ namespace SeewoAutoLogin
             throw new InvalidOperationException(
                 $"SSO 网关启动失败：端口 {SeewoExpectedPort}~{SeewoExpectedPort + 9} 均不可用。" +
                 $"最后一次错误：{error?.Message ?? "未知"}", error);
+        }
+
+        private void EnsureHostsMappingAfterListenerStart(HostsFileService.MappingState initialState)
+        {
+            if (initialState == HostsFileService.MappingState.WrongIp ||
+                HostsFileService.HasLoopbackMapping())
+                return;
+
+            if (SsoGatewayPermissionSetup.TryRunElevated(out var setupError) &&
+                HostsFileService.HasLoopbackMapping())
+            {
+                Log("已通过一次性 UAC 配置完成 hosts 映射；ICC-CE 仍以当前普通权限运行");
+                return;
+            }
+
+            Log($"[ERROR] hosts 映射仍不可用（{setupError ?? HostsFileService.DescribeState()}）；" +
+                "希沃快捷登录可能不会出现。可使用 Configure-SeewoSsoGateway.ps1 备用配置方案");
         }
 
         private void CompleteStartup(int actualPort)
@@ -191,9 +215,29 @@ namespace SeewoAutoLogin
                     // 权限不足（需要管理员 / URL ACL）：换端口或重试都无意义。
                     if (IsAccessDenied(ex))
                     {
-                        Log($"[ERROR] SSO 网关无法监听端口 {port}：拒绝访问（需要管理员权限）");
+                        Log($"[WARN] SSO 网关端口 {port} 的 URL ACL 尚未允许当前用户，尝试通过 UAC 执行一次性配置");
+                        if (SsoGatewayPermissionSetup.TryRunElevated(out var setupError))
+                        {
+                            try
+                            {
+                                ResetListener(port);
+                                _listener.Start();
+                                Log("SSO 网关 URL ACL 一次性配置完成；当前 ICC-CE 未提权");
+                                return true;
+                            }
+                            catch (Exception retryException)
+                            {
+                                error = retryException;
+                                Log($"[ERROR] 一次性配置后仍无法监听端口 {port}：{retryException.Message}");
+                                throw new InvalidOperationException(
+                                    $"SSO 网关仍无法监听端口 {port}。可能存在由其它账户保留的 URL ACL；未覆盖该保留项。可检查 URL ACL，或使用 Configure-SeewoSsoGateway.ps1 备用方案。{retryException.Message}",
+                                    retryException);
+                            }
+                        }
+
+                        Log($"[ERROR] SSO 网关一次性 UAC 配置未完成：{setupError}");
                         throw new InvalidOperationException(
-                            $"以当前权限无法监听本地 SSO 网关（拒绝访问，端口 {port}）。请以管理员身份运行 ICC-CE。", ex);
+                            $"当前用户无权监听本地 SSO 网关端口 {port}。应用内一次性管理员配置未完成：{setupError}。也可使用 Configure-SeewoSsoGateway.ps1 备用配置方案。", ex);
                     }
 
                     if (!allowEasiAgentHandoff) return false;

@@ -1,8 +1,9 @@
 name: Release
 
+# 自动版本发版由 build.yml 在 main 更新时统一负责。
+# 此工作流仅用于显式手动发版，避免自动创建 v* 标签后再次触发同一版本构建。
+
 on:
-  push:
-    tags: [ 'v*' ]
   workflow_dispatch:
     inputs:
       tag:
@@ -13,6 +14,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: seewo-manual-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
 jobs:
   release:
     uses: InkCanvasForClass/community/.github/workflows/plugin-build.yml@net6
@@ -22,5 +27,5 @@ jobs:
       plugin_name: 希沃自动登录
       plugin_description: '支持希沃官方二维码登录、多账号管理和 SSO 快捷登录'
       create_release: true
-      release_tag: ${{ inputs.tag || github.ref_name }}
+      release_tag: ${{ inputs.tag }}
     secrets: inherit

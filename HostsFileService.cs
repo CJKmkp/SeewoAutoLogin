@@ -36,6 +36,7 @@ namespace SeewoAutoLogin
                 if (!File.Exists(HostsPath)) return MappingState.Unreadable;
                 var sawCommented = false;
                 var sawWrongIp = false;
+                var sawLoopback = false;
                 foreach (var raw in ReadLines())
                 {
                     var line = raw.Trim();
@@ -50,11 +51,14 @@ namespace SeewoAutoLogin
                         sawCommented = true;
                         continue;
                     }
-                    // 有多条同名映射时，只要存在一条有效回环映射就算生效。
-                    if (tokens.Length >= 2 && tokens[0] == LoopbackIp) return MappingState.Active;
-                    sawWrongIp = true;
+                    if (tokens.Length >= 2 && tokens[0] == LoopbackIp)
+                        sawLoopback = true;
+                    else
+                        sawWrongIp = true;
                 }
+                // 若同时存在回环与非回环映射，也视为冲突，不让自动修复掩盖错误项。
                 if (sawWrongIp) return MappingState.WrongIp;
+                if (sawLoopback) return MappingState.Active;
                 return sawCommented ? MappingState.Commented : MappingState.Missing;
             }
             catch
@@ -104,15 +108,8 @@ namespace SeewoAutoLogin
                         if (tokens.Length >= 2 && tokens[0] == LoopbackIp &&
                             tokens.Skip(1).Any(t => string.Equals(t, HostName, StringComparison.OrdinalIgnoreCase)))
                         {
-                            // 已有有效映射：补上标记，便于卸载时精确清理。
-                            if (lines[i].IndexOf(Marker, StringComparison.Ordinal) < 0)
-                            {
-                                BackupOnce();
-                                // 只补标记、不重写整行：这一行上可能还挂着用户自己的其它主机名。
-                                lines[i] = lines[i].TrimEnd() + " " + Marker;
-                                changed = true;
-                            }
-                            if (changed) WriteAtomic(lines, encoding);
+                            // 已有有效映射就直接接受，不再为了补充卸载标记而改写系统 hosts。
+                            // 这样完成一次性管理员配置后，普通权限启动不会再次尝试写 hosts。
                             return true;
                         }
                     }
@@ -196,6 +193,8 @@ namespace SeewoAutoLogin
                 return (Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3), new UTF8Encoding(true));
             if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE)
                 return (Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2), new UnicodeEncoding(false, true));
+            if (bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF)
+                return (Encoding.BigEndianUnicode.GetString(bytes, 2, bytes.Length - 2), new UnicodeEncoding(true, true));
             try
             {
                 var strict = new UTF8Encoding(false, true);
