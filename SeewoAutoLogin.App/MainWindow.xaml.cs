@@ -84,13 +84,20 @@ namespace SeewoAutoLogin.App
             QrLoginCard.Visibility = page == "login" ? Visibility.Visible : Visibility.Collapsed;
             SecurityCard.Visibility = page == "security" ? Visibility.Visible : Visibility.Collapsed;
 
-            var showLeft = page == "accounts" || page == "integration" || page == "login";
-            var showRight = page == "login" || page == "security";
+            var isLoginPage = page == "login";
+            var showLeft = page == "accounts" || page == "integration";
+            var showRight = isLoginPage || page == "security";
+
+            // 登录页只有右侧容器中的两个登录功能卡片需要显示。
+            // 将该容器横跨两列，避免左侧空列造成页面内容挤在右边。
             ContentLeftColumn.Width = showLeft ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-            ContentRightColumn.Width = showRight
-                ? new GridLength(showLeft ? 1 : 1.08, GridUnitType.Star)
+            ContentRightColumn.Width = showRight && !isLoginPage
+                ? new GridLength(1, GridUnitType.Star)
                 : new GridLength(0);
-            LeftPageContent.Margin = showLeft && showRight ? new Thickness(0, 0, 14, 0) : new Thickness(0);
+            LeftPageContent.Visibility = showLeft ? Visibility.Visible : Visibility.Collapsed;
+            LeftPageContent.Margin = new Thickness(0);
+            Grid.SetColumn(RightPageContent, isLoginPage ? 0 : 1);
+            Grid.SetColumnSpan(RightPageContent, isLoginPage ? 2 : 1);
             RightPageContent.Visibility = showRight ? Visibility.Visible : Visibility.Collapsed;
 
             var target = page == "accounts" ? (FrameworkElement)AccountsList
