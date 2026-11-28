@@ -1,24 +1,21 @@
 name: Build
-
 on:
   push:
-    branches: [ main ]
-    paths-ignore: [ '**.md', 'LICENSE' ]
+    branches: [ main, feature/standalone-desktop-app ]
   pull_request:
     branches: [ main ]
-    paths-ignore: [ '**.md', 'LICENSE' ]
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 jobs:
   build:
-    uses: InkCanvasForClass/community/.github/workflows/plugin-build.yml@net6
-    with:
-      project: SeewoAutoLogin.csproj
-      plugin_id: com.icc.seewo-autologin
-      plugin_name: 希沃自动登录
-      plugin_description: '支持希沃官方二维码登录、多账号管理和 SSO 快捷登录'
-      auto_release: true
-    secrets: inherit
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 6.0.x
+      - name: Build ICC-CE plugin
+        run: dotnet build SeewoAutoLogin.csproj -c Release
+      - name: Build standalone desktop app
+        run: dotnet build SeewoAutoLogin.App/SeewoAutoLogin.App.csproj -c Release

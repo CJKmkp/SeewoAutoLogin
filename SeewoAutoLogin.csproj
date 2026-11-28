@@ -1,24 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <TargetFramework>net6.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
   </PropertyGroup>
-
   <ItemGroup>
     <PackageReference Include="iNKORE.UI.WPF.Modern" Version="0.10.2.1" />
     <PackageReference Include="iNKORE.UI.WPF" Version="1.2.8" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="6.0.0" />
   </ItemGroup>
-
   <ItemGroup>
     <PackageReference Include="InkCanvas.PluginSdk" Version="1.7.19.9-ga6fafad8a9" PrivateAssets="all" />
   </ItemGroup>
-
   <ItemGroup>
+    <ProjectReference Include="SeewoAutoLogin.Core/SeewoAutoLogin.Core.csproj" />
+    <Compile Remove="Models.cs;PluginConfigStore.cs;PortInspection.cs;QrLoginCoordinator.cs;QrLoginModels.cs;QrSessionStore.cs;SeewoAuthService.cs;SeewoQrLoginClient.cs;SeewoSsoGateway.cs;SeewoUserListRotationService.cs;EasiAgentStartupBlocker.cs;EasiNoteUcHostOverride.cs" />
     <None Include="manifest.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-
 </Project>
