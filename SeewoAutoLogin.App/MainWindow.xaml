@@ -11,7 +11,7 @@
                 <StackPanel DockPanel.Dock="Top">
                     <StackPanel Orientation="Horizontal" Margin="4,0,0,30">
                         <Border Width="38" Height="38" CornerRadius="11" Background="#2563EB" VerticalAlignment="Center">
-                            <ui:SymbolIcon Symbol="PersonKey24" Foreground="White" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <ui:SymbolIcon Symbol="PersonKey20" Foreground="White" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="希沃自动登录" FontSize="17" FontWeight="SemiBold"/>
