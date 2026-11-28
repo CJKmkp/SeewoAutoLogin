@@ -159,7 +159,10 @@ namespace SeewoAutoLogin.App
             }
             else
             {
-                var error = EasiNoteUcHostOverride.Remove(_configDirectory);
+                var localHost = $"http://127.0.0.1:{GatewayPort}";
+                if (!_ownsUcHostOverride && EasiNoteUcHostOverride.IsApplied(localHost))
+                    return "当前 UcHost 接管不是由独立应用创建的。为避免覆盖 ICC-CE 插件的备份，请先在原宿主中关闭接管。";
+                var error = _ownsUcHostOverride ? EasiNoteUcHostOverride.Remove(_configDirectory) : "";
                 if (error.Length != 0) return error;
                 _ownsUcHostOverride = false;
             }
@@ -171,10 +174,17 @@ namespace SeewoAutoLogin.App
 
         private string ApplyUcHostOverride()
         {
-            var error = EasiNoteUcHostOverride.Apply($"http://127.0.0.1:{GatewayPort}", _configDirectory);
+            var localHost = $"http://127.0.0.1:{GatewayPort}";
+            var wasAlreadyApplied = EasiNoteUcHostOverride.IsApplied(localHost);
+            var hasAppBackup = File.Exists(Path.Combine(_configDirectory, "easinote5_configs.fkv.backup"));
+            var error = EasiNoteUcHostOverride.Apply(localHost, _configDirectory);
             if (error.Length == 0)
             {
-                _ownsUcHostOverride = true;
+                // An existing override without our backup may belong to the ICC-CE plugin.
+                // Do not claim ownership or delete another host's UcHost configuration on exit.
+                _ownsUcHostOverride = hasAppBackup || !wasAlreadyApplied;
+                if (!_ownsUcHostOverride)
+                    Log("UcHost 已由其它宿主管理；独立应用不会在退出时删除该覆盖或其备份。");
                 _gateway?.SetUcHostProxyEnabled(true);
             }
             return error;
