@@ -202,7 +202,11 @@ namespace SeewoAutoLogin.App
         {
             if (_initializing) return;
             var error = _runtime.SetBlockEasiAgent(BlockAgentCheck.IsChecked == true);
-            if (error.Length != 0) { MessageBox.Show(error, "设置失败", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning); _initializing = true; BlockAgentCheck.IsChecked = _runtime.Config.BlockEasiAgentStartup; _initializing = false; }
+            if (error.Length != 0)
+            {
+                await ShowMessageAsync("设置失败", error, "知道了");
+                _initializing = true; BlockAgentCheck.IsChecked = _runtime.Config.BlockEasiAgentStartup; _initializing = false;
+            }
         }
 
         private async void Takeover_Changed(object sender, RoutedEventArgs e)
