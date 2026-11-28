@@ -22,3 +22,34 @@ jobs:
       plugin_description: '支持希沃官方二维码登录、多账号管理和 SSO 快捷登录'
       auto_release: true
     secrets: inherit
+
+  setup-script:
+    name: Publish SSO gateway setup script
+    runs-on: windows-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload setup script artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SeewoAutoLogin-SsoGatewaySetup
+          path: scripts/Configure-SeewoSsoGateway.ps1
+          if-no-files-found: error
+          retention-days: 30
+      - name: Attach setup script to GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          $manifest = Get-Content manifest.json -Raw | ConvertFrom-Json
+          $tag = "v$($manifest.Version)"
+          gh release view $tag --repo "\${{ github.repository }}" 2>$null | Out-Null
+          $probeCode = $LASTEXITCODE
+          $LASTEXITCODE = 0
+          if ($probeCode -eq 0) {
+            gh release upload $tag scripts/Configure-SeewoSsoGateway.ps1 --clobber --repo "\${{ github.repository }}"
+            if ($LASTEXITCODE -ne 0) { throw "Failed to attach setup script to release $tag" }
+          } else {
+            Write-Host "Release $tag does not exist; setup script remains available as a workflow artifact."
+          }
