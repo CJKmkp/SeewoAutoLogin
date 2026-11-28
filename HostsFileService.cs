@@ -36,6 +36,7 @@ namespace SeewoAutoLogin
                 if (!File.Exists(HostsPath)) return MappingState.Unreadable;
                 var sawCommented = false;
                 var sawWrongIp = false;
+                var sawLoopback = false;
                 foreach (var raw in ReadLines())
                 {
                     var line = raw.Trim();
@@ -50,11 +51,14 @@ namespace SeewoAutoLogin
                         sawCommented = true;
                         continue;
                     }
-                    // 有多条同名映射时，只要存在一条有效回环映射就算生效。
-                    if (tokens.Length >= 2 && tokens[0] == LoopbackIp) return MappingState.Active;
-                    sawWrongIp = true;
+                    if (tokens.Length >= 2 && tokens[0] == LoopbackIp)
+                        sawLoopback = true;
+                    else
+                        sawWrongIp = true;
                 }
+                // 若同时存在回环与非回环映射，也视为冲突，不让自动修复掩盖错误项。
                 if (sawWrongIp) return MappingState.WrongIp;
+                if (sawLoopback) return MappingState.Active;
                 return sawCommented ? MappingState.Commented : MappingState.Missing;
             }
             catch
