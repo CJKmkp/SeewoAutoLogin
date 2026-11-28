@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
+using Wpf.Ui;
 using Wpf.Ui.Controls;
 
 namespace SeewoAutoLogin.App
@@ -342,7 +343,7 @@ namespace SeewoAutoLogin.App
                 Title = title,
                 Content = message,
                 CloseButtonText = closeText
-            });
+            }, CancellationToken.None);
         }
 
         private async Task<bool> ShowConfirmAsync(string title, string message, string primaryText, string closeText)
@@ -354,7 +355,7 @@ namespace SeewoAutoLogin.App
                 PrimaryButtonText = primaryText,
                 CloseButtonText = closeText,
                 DefaultButton = ContentDialogButton.Close
-            });
+            }, CancellationToken.None);
             return result == ContentDialogResult.Primary;
         }
         private void AppendLog(string message)
