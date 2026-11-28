@@ -16,6 +16,7 @@
     <Compile Include="../SeewoAuthService.cs" Link="SeewoAuthService.cs" />
     <Compile Include="../SeewoQrLoginClient.cs" Link="SeewoQrLoginClient.cs" />
     <Compile Include="../SeewoSsoGateway.cs" Link="SeewoSsoGateway.cs" />
+    <Compile Include="../SsoGatewayPermissionSetup.cs" Link="SsoGatewayPermissionSetup.cs" />
     <Compile Include="../SeewoUserListRotationService.cs" Link="SeewoUserListRotationService.cs" />
     <Compile Include="../EasiAgentStartupBlocker.cs" Link="EasiAgentStartupBlocker.cs" />
     <Compile Include="../EasiNoteUcHostOverride.cs" Link="EasiNoteUcHostOverride.cs" />
