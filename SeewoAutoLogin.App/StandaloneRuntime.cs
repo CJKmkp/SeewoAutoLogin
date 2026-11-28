@@ -18,6 +18,7 @@ namespace SeewoAutoLogin.App
         private readonly SeewoUserListRotationService _rotation = new SeewoUserListRotationService();
         private SeewoSsoGateway _gateway;
         private Timer _refreshTimer;
+        private bool _ownsUcHostOverride;
         private bool _disposed;
 
         public PluginConfig Config { get; private set; } = new PluginConfig();
@@ -62,15 +63,11 @@ namespace SeewoAutoLogin.App
             }
             catch (Exception ex)
             {
-                Log("SSO 网关启动失败。请检查 24300 端口是否被希沃服务或 ICC-CE 插件占用：" + ex.Message);
+                Log("SSO 网关启动失败。请检查 TCP 24300 是否被 EasiAgent 或 ICC-CE 插件占用：" + ex.Message);
             }
 
             if (Config.TakeOverLoginQr && GatewayRunning)
-            {
-                var error = EasiNoteUcHostOverride.Apply($"http://127.0.0.1:{GatewayPort}", _configDirectory);
-                if (!string.IsNullOrEmpty(error)) Log("恢复 UcHost 接管失败：" + error);
-                else _gateway.SetUcHostProxyEnabled(true);
-            }
+                ApplyUcHostOverride();
         }
 
         public IReadOnlyList<SeewoAccount> GetVisibleAccounts() => Config.Accounts;
@@ -94,9 +91,7 @@ namespace SeewoAutoLogin.App
             if (outcome?.UserInfo == null || string.IsNullOrWhiteSpace(outcome.Token))
                 throw new ArgumentException("扫码登录结果无效。", nameof(outcome));
             _auth.AcceptQrLogin(outcome);
-            var existing = Config.Accounts.FirstOrDefault(a =>
-                (!string.IsNullOrWhiteSpace(outcome.UserInfo.AccountId) && a.UserInfo?.AccountId == outcome.UserInfo.AccountId) ||
-                (!string.IsNullOrWhiteSpace(outcome.UserInfo.UserName) && a.UserInfo?.UserName == outcome.UserInfo.UserName));
+            var existing = FindMatchingAccount(outcome.UserInfo);
             var credentialId = existing?.QrCredentialId;
             if (string.IsNullOrWhiteSpace(credentialId)) credentialId = _qrStore.CreateCredentialId();
             _qrStore.Save(credentialId, outcome.Token, DateTimeOffset.UtcNow);
@@ -157,14 +152,32 @@ namespace SeewoAutoLogin.App
         public string SetTakeOverQr(bool enabled)
         {
             if (enabled && !GatewayRunning) return "SSO 网关未运行，无法接管登录二维码。";
-            var error = enabled
-                ? EasiNoteUcHostOverride.Apply($"http://127.0.0.1:{GatewayPort}", _configDirectory)
-                : EasiNoteUcHostOverride.Remove(_configDirectory);
-            if (error.Length != 0) return error;
+            if (enabled)
+            {
+                var error = ApplyUcHostOverride();
+                if (error.Length != 0) return error;
+            }
+            else
+            {
+                var error = EasiNoteUcHostOverride.Remove(_configDirectory);
+                if (error.Length != 0) return error;
+                _ownsUcHostOverride = false;
+            }
             _gateway?.SetUcHostProxyEnabled(enabled);
             Config.TakeOverLoginQr = enabled;
             SaveConfig();
             return "";
+        }
+
+        private string ApplyUcHostOverride()
+        {
+            var error = EasiNoteUcHostOverride.Apply($"http://127.0.0.1:{GatewayPort}", _configDirectory);
+            if (error.Length == 0)
+            {
+                _ownsUcHostOverride = true;
+                _gateway?.SetUcHostProxyEnabled(true);
+            }
+            return error;
         }
 
         public void ImportConfig(string path)
@@ -175,7 +188,27 @@ namespace SeewoAutoLogin.App
                 : content;
             Config = JsonSerializer.Deserialize<PluginConfig>(json) ?? new PluginConfig();
             SaveConfig();
+            if (Config.BlockEasiAgentStartup)
+            {
+                var blockError = EasiAgentStartupBlocker.ApplyBlock();
+                if (!string.IsNullOrEmpty(blockError)) Log("导入后恢复阻止 EasiAgent 失败：" + blockError);
+            }
+            if (Config.TakeOverLoginQr && GatewayRunning)
+            {
+                var takeoverError = ApplyUcHostOverride();
+                if (!string.IsNullOrEmpty(takeoverError)) Log("导入后恢复 UcHost 接管失败：" + takeoverError);
+            }
             AccountsChanged?.Invoke();
+        }
+
+        public void SaveSettings() => SaveConfig();
+
+        private SeewoAccount FindMatchingAccount(SeewoUserInfo userInfo)
+        {
+            if (userInfo == null) return null;
+            return Config.Accounts.FirstOrDefault(account =>
+                (!string.IsNullOrWhiteSpace(userInfo.AccountId) && account.UserInfo?.AccountId == userInfo.AccountId) ||
+                (!string.IsNullOrWhiteSpace(userInfo.UserName) && account.UserInfo?.UserName == userInfo.UserName));
         }
 
         private bool TryRestoreQrSession(SeewoAccount account)
@@ -195,8 +228,68 @@ namespace SeewoAutoLogin.App
 
         private void OnScanLoginCaptured(string token, string json)
         {
-            Log("检测到 UcHost 代理扫码登录回调；当前版本将在后续界面流程中提供扫码账号自动导入。");
+            try
+            {
+                var outcome = ParseCheckTokenOutcome(json, token);
+                if (outcome?.UserInfo == null || string.IsNullOrWhiteSpace(outcome.Token)) return;
+                AddQrAccount(outcome);
+                Log("已从白板登录代理自动捕获并保存扫码账号。");
+            }
+            catch (Exception ex) { Log("解析白板扫码登录结果失败：" + ex.GetType().Name); }
         }
+
+        private static QrLoginOutcome ParseCheckTokenOutcome(string json, string fallbackToken)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            using (var document = JsonDocument.Parse(json))
+            {
+                var root = document.RootElement;
+                var payload = TryGetProperty(root, "data", out var data) && data.ValueKind == JsonValueKind.Object ? data : root;
+                var user = FindObject(payload, "UserInfo") ?? FindObject(payload, "userInfo") ??
+                           FindObject(root, "UserInfo") ?? FindObject(root, "userInfo");
+                if (!user.HasValue) return null;
+                var value = user.Value;
+                var tokenId = GetString(value, "tokenId") ?? fallbackToken;
+                if (string.IsNullOrWhiteSpace(tokenId)) return null;
+                var resourceId = GetString(value, "resourceid") ?? "";
+                var name = GetString(value, "cnName") ?? "";
+                return new QrLoginOutcome
+                {
+                    Token = tokenId,
+                    UserInfo = new SeewoUserInfo
+                    {
+                        AccountId = resourceId,
+                        Uid = resourceId,
+                        UserName = GetString(value, "userName") ?? "",
+                        NickName = name,
+                        RealName = name,
+                        PhotoUrl = GetString(value, "photoUrl") ?? "",
+                        Phone = GetString(value, "phone") ?? ""
+                    }
+                };
+            }
+        }
+
+        private static JsonElement? FindObject(JsonElement element, string name)
+        {
+            if (TryGetProperty(element, name, out var direct) && direct.ValueKind == JsonValueKind.Object) return direct;
+            if (TryGetProperty(element, "data", out var data) && data.ValueKind == JsonValueKind.Object &&
+                TryGetProperty(data, name, out var nested) && nested.ValueKind == JsonValueKind.Object) return nested;
+            return null;
+        }
+
+        private static bool TryGetProperty(JsonElement element, string name, out JsonElement value)
+        {
+            if (element.ValueKind == JsonValueKind.Object)
+                foreach (var property in element.EnumerateObject())
+                    if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
+                    { value = property.Value; return true; }
+            value = default;
+            return false;
+        }
+
+        private static string GetString(JsonElement element, string name) =>
+            TryGetProperty(element, name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
         private async Task RefreshTokensAsync()
         {
@@ -249,7 +342,7 @@ namespace SeewoAutoLogin.App
             _auth.Dispose();
             _qrClient.Dispose();
             _rotation.Dispose();
-            if (Config.TakeOverLoginQr)
+            if (_ownsUcHostOverride)
             {
                 var error = EasiNoteUcHostOverride.Remove(_configDirectory);
                 if (!string.IsNullOrEmpty(error)) Log("退出时恢复 UcHost 失败：" + error);
