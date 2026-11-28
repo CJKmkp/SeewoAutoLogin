@@ -28,3 +28,8 @@ GitHub Actions 会构建插件和桌面应用，并发布一个可下载的 `win
 - 扫码凭据继续使用 `%LocalAppData%\ICC-CE\SeewoAutoLogin\Sessions` 中的当前用户 DPAPI 数据，以兼容插件已有扫码会话。
 - SSO 网关固定监听 TCP 24300。插件宿主与桌面应用不能同时监听该端口；需要使用独立版时，请先停止 ICC-CE 插件提供的 SSO 服务。
 - 若启用了 UcHost 接管，正常退出应用时会恢复接管前的配置；异常断电或强制结束进程时应重新启动应用或手动关闭接管以恢复。
+
+
+## UI 技术栈
+
+独立桌面应用界面使用 [WPF UI](https://github.com/lepoco/wpfui) 3.0.5（Fluent Design），包含 FluentWindow、Fluent 主题资源、图标控件与卡片式布局。该版本支持当前 .NET 6 Windows 目标框架。
