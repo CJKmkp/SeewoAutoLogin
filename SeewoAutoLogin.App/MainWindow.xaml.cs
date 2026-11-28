@@ -9,10 +9,11 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
+using Wpf.Ui.Controls;
 
 namespace SeewoAutoLogin.App
 {
-    public partial class MainWindow : Window
+    public partial class MainWindow : FluentWindow
     {
         private readonly StandaloneRuntime _runtime = new StandaloneRuntime();
         private CancellationTokenSource _qrCancellation;
@@ -42,6 +43,12 @@ namespace SeewoAutoLogin.App
                 UnlockPasswordBox.Focus();
             }
         }
+
+        private void NavigateAccounts_Click(object sender, RoutedEventArgs e) => SetPage("账号管理", "管理已保存的希沃账号，选择当前用于 SSO 登录的账号。");
+        private void NavigateLogin_Click(object sender, RoutedEventArgs e) => SetPage("登录与扫码", "通过希沃账号密码或官方二维码安全添加账号。");
+        private void NavigateIntegration_Click(object sender, RoutedEventArgs e) => SetPage("SSO 与系统集成", "配置本地 SSO 网关、账号轮换以及希沃白板系统接管。");
+        private void NavigateSecurity_Click(object sender, RoutedEventArgs e) => SetPage("安全设置", "管理独立应用访问密码与系统级集成选项。");
+        private void SetPage(string title, string subtitle) { PageTitle.Text = title; PageSubtitle.Text = subtitle; }
 
         private async void Login_Click(object sender, RoutedEventArgs e)
         {
