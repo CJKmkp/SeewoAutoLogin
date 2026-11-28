@@ -9,6 +9,10 @@ on:
     paths-ignore: [ '**.md', 'LICENSE' ]
   workflow_dispatch:
 
+concurrency:
+  group: seewo-build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
