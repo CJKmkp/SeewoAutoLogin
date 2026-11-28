@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media.Imaging;
 using Forms = System.Windows.Forms;
 using Drawing = System.Drawing;
@@ -25,7 +26,6 @@ namespace SeewoAutoLogin.App
         private bool _runtimeDisposed;
         private bool _closeBalloonShown;
         private Forms.NotifyIcon _notifyIcon;
-        private Forms.ContextMenuStrip _trayMenu;
         private readonly ContentDialogService _contentDialogService = new ContentDialogService();
 
         public MainWindow()
@@ -377,27 +377,39 @@ namespace SeewoAutoLogin.App
 
         private void InitializeTrayIcon()
         {
-            _trayMenu = new Forms.ContextMenuStrip();
-
-            var openItem = new Forms.ToolStripMenuItem("打开主界面");
-            openItem.Click += (sender, args) => RestoreFromTray();
-            _trayMenu.Items.Add(openItem);
-
-            _trayMenu.Items.Add(new Forms.ToolStripSeparator());
-
-            var exitItem = new Forms.ToolStripMenuItem("退出程序");
-            exitItem.Click += (sender, args) => ExitApplication();
-            _trayMenu.Items.Add(exitItem);
-
             _notifyIcon = new Forms.NotifyIcon
             {
                 Icon = Drawing.SystemIcons.Application,
                 Text = "希沃自动登录正在后台运行",
-                ContextMenuStrip = _trayMenu,
                 Visible = true
             };
-            _notifyIcon.DoubleClick += (sender, args) => RestoreFromTray();
+            _notifyIcon.DoubleClick += (sender, args) =>
+                Dispatcher.BeginInvoke(new Action(RestoreFromTray));
+            _notifyIcon.MouseUp += TrayIcon_MouseUp;
         }
+
+        private void TrayIcon_MouseUp(object sender, Forms.MouseEventArgs e)
+        {
+            if (e.Button != Forms.MouseButtons.Right)
+                return;
+
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_exitRequested || _runtimeDisposed)
+                    return;
+
+                var menu = (ContextMenu)FindResource("TrayContextMenu");
+                menu.PlacementTarget = this;
+                menu.Placement = PlacementMode.MousePoint;
+                menu.IsOpen = true;
+            }));
+        }
+
+        private void TrayOpen_Click(object sender, RoutedEventArgs e) =>
+            RestoreFromTray();
+
+        private void TrayExit_Click(object sender, RoutedEventArgs e) =>
+            ExitApplication();
 
         private void Window_StateChanged(object sender, EventArgs e)
         {
@@ -459,11 +471,6 @@ namespace SeewoAutoLogin.App
                 _notifyIcon = null;
             }
 
-            if (_trayMenu != null)
-            {
-                _trayMenu.Dispose();
-                _trayMenu = null;
-            }
         }
 
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
