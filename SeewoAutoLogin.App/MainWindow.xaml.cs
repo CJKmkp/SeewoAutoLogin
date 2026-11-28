@@ -134,7 +134,7 @@ namespace SeewoAutoLogin.App
         private void RemoveAccount_Click(object sender, RoutedEventArgs e)
         {
             if (AccountsList.SelectedItem is not SeewoAccount account) return;
-            if (MessageBox.Show($"确定删除账号“{account.DisplayName}”吗？", "删除账号", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+            if (MessageBox.Show($"确定删除账号“{account.DisplayName}”吗？", "删除账号", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning) != System.Windows.MessageBoxResult.Yes) return;
             _runtime.RemoveAccount(account.Id);
         }
 
@@ -142,14 +142,14 @@ namespace SeewoAutoLogin.App
         {
             if (_initializing) return;
             var error = _runtime.SetBlockEasiAgent(BlockAgentCheck.IsChecked == true);
-            if (error.Length != 0) { MessageBox.Show(error, "设置失败", MessageBoxButton.OK, MessageBoxImage.Warning); _initializing = true; BlockAgentCheck.IsChecked = _runtime.Config.BlockEasiAgentStartup; _initializing = false; }
+            if (error.Length != 0) { MessageBox.Show(error, "设置失败", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning); _initializing = true; BlockAgentCheck.IsChecked = _runtime.Config.BlockEasiAgentStartup; _initializing = false; }
         }
 
         private void Takeover_Changed(object sender, RoutedEventArgs e)
         {
             if (_initializing) return;
             var error = _runtime.SetTakeOverQr(TakeoverCheck.IsChecked == true);
-            if (error.Length != 0) { MessageBox.Show(error, "设置失败", MessageBoxButton.OK, MessageBoxImage.Warning); _initializing = true; TakeoverCheck.IsChecked = _runtime.Config.TakeOverLoginQr; _initializing = false; }
+            if (error.Length != 0) { MessageBox.Show(error, "设置失败", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning); _initializing = true; TakeoverCheck.IsChecked = _runtime.Config.TakeOverLoginQr; _initializing = false; }
         }
 
         private void Rotation_Changed(object sender, RoutedEventArgs e)
@@ -264,7 +264,7 @@ namespace SeewoAutoLogin.App
                     UnlockPasswordBox.Focus();
                 }
             }
-            catch (Exception ex) { MessageBox.Show("导入失败：" + ex.Message, "导入配置", MessageBoxButton.OK, MessageBoxImage.Error); }
+            catch (Exception ex) { MessageBox.Show("导入失败：" + ex.Message, "导入配置", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error); }
         }
 
         private void AppendLog(string message)
