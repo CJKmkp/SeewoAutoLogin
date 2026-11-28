@@ -17,6 +17,45 @@ function Invoke-Netsh([string[]]$Arguments) {
     return ($output -join [Environment]::NewLine)
 }
 
+function Test-UrlAclListenGrant([string[]]$Output, [string]$TargetUser) {
+    # Keep each Listen value associated with the User line in the same netsh permission block.
+    $grantBlocks = @()
+    $currentUser = $null
+    $currentListen = $false
+
+    foreach ($line in $Output) {
+        if ($line -match '^\s*User\s*:\s*(.*?)\s*$') {
+            if ($null -ne $currentUser) {
+                $grantBlocks += [pscustomobject]@{ User = $currentUser; Listen = $currentListen }
+            }
+            $currentUser = $Matches[1].Trim()
+            $currentListen = $false
+            continue
+        }
+
+        if ($null -ne $currentUser -and $line -match '^\s*Listen\s*:\s*(Yes|No)\s*$') {
+            $currentListen = $Matches[1] -ieq 'Yes'
+        }
+
+        if ($line -match '^\s*SDDL\s*:') {
+            if ($null -ne $currentUser) {
+                $grantBlocks += [pscustomobject]@{ User = $currentUser; Listen = $currentListen }
+                $currentUser = $null
+                $currentListen = $false
+            }
+        }
+    }
+
+    if ($null -ne $currentUser) {
+        $grantBlocks += [pscustomobject]@{ User = $currentUser; Listen = $currentListen }
+    }
+
+    $matchingGrant = @($grantBlocks | Where-Object {
+        [string]::Equals($_.User, $TargetUser, [StringComparison]::OrdinalIgnoreCase) -and $_.Listen
+    })
+    return ($matchingGrant.Count -gt 0)
+}
+
 Write-Host "Configuring Seewo SSO gateway for Windows user: $UserName" -ForegroundColor Cyan
 
 # Preflight all entries. netsh exits successfully even when the requested URL ACL is absent.
@@ -29,13 +68,12 @@ foreach ($prefix in $prefixes) {
         $missingPrefixes += $prefix
         continue
     }
-    if ($shownText -notmatch ('(?im)^\s*User\s*:\s*' + [regex]::Escape($UserName) + '\s*$')) {
-        throw ("URL prefix {0} is already reserved, but does not grant it to '{1}'. Inspect manually; this script will not replace another reservation.{2}{3}" -f $prefix, $UserName, [Environment]::NewLine, $shownText)
+
+    if (-not (Test-UrlAclListenGrant -Output $shown -TargetUser $UserName)) {
+        throw ("URL prefix {0} is already reserved, but the output does not show Listen: Yes for '{1}' in the same permission block. Inspect manually; this script will not replace another reservation.{2}{3}" -f $prefix, $UserName, [Environment]::NewLine, $shownText)
     }
-    if ($shownText -notmatch '(?im)^\s*Listen\s*:\s*Yes\s*$') {
-        throw ("URL prefix {0} is reserved for '{1}', but Listen is not enabled. Inspect manually; this script will not overwrite the reservation.{2}{3}" -f $prefix, $UserName, [Environment]::NewLine, $shownText)
-    }
-    Write-Host "URL ACL already grants listen access: $prefix"
+
+    Write-Host "URL ACL already grants listen access to $($UserName): $prefix"
 }
 foreach ($prefix in $missingPrefixes) {
     $null = Invoke-Netsh @('http','add','urlacl',"url=$prefix","user=$UserName",'listen=yes','delegate=no')
