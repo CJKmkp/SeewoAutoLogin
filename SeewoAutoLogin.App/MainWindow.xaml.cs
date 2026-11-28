@@ -10,7 +10,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using Wpf.Ui.Controls;
-using MessageBox = System.Windows.MessageBox;
 
 namespace SeewoAutoLogin.App
 {
@@ -20,10 +19,13 @@ namespace SeewoAutoLogin.App
         private CancellationTokenSource _qrCancellation;
         private bool _initializing = true;
         private bool _closing;
+        private readonly ContentDialogService _contentDialogService = new ContentDialogService();
 
         public MainWindow()
         {
             InitializeComponent();
+            _contentDialogService.SetDialogHost(RootContentDialog);
+            _runtime.ConfirmStopEasiAgent = message => Dispatcher.InvokeAsync(async () => await ShowConfirmAsync("确认接管 SSO 端口", message, "停止并接管", "取消")).Task.Unwrap().GetAwaiter().GetResult();
             _runtime.LogMessage += AppendLog;
             _runtime.AccountsChanged += RefreshAccounts;
             _runtime.Qr.StateChanged += Qr_StateChanged;
@@ -189,25 +191,29 @@ namespace SeewoAutoLogin.App
                 _runtime.SetActiveAccount(account.Id);
         }
 
-        private void RemoveAccount_Click(object sender, RoutedEventArgs e)
+        private async void RemoveAccount_Click(object sender, RoutedEventArgs e)
         {
             if (AccountsList.SelectedItem is not SeewoAccount account) return;
-            if (MessageBox.Show($"确定删除账号“{account.DisplayName}”吗？", "删除账号", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning) != System.Windows.MessageBoxResult.Yes) return;
+            if (!await ShowConfirmAsync("删除账号", $"确定删除账号“{account.DisplayName}”吗？", "删除", "取消")) return;
             _runtime.RemoveAccount(account.Id);
         }
 
-        private void BlockAgent_Changed(object sender, RoutedEventArgs e)
+        private async void BlockAgent_Changed(object sender, RoutedEventArgs e)
         {
             if (_initializing) return;
             var error = _runtime.SetBlockEasiAgent(BlockAgentCheck.IsChecked == true);
             if (error.Length != 0) { MessageBox.Show(error, "设置失败", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning); _initializing = true; BlockAgentCheck.IsChecked = _runtime.Config.BlockEasiAgentStartup; _initializing = false; }
         }
 
-        private void Takeover_Changed(object sender, RoutedEventArgs e)
+        private async void Takeover_Changed(object sender, RoutedEventArgs e)
         {
             if (_initializing) return;
             var error = _runtime.SetTakeOverQr(TakeoverCheck.IsChecked == true);
-            if (error.Length != 0) { MessageBox.Show(error, "设置失败", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning); _initializing = true; TakeoverCheck.IsChecked = _runtime.Config.TakeOverLoginQr; _initializing = false; }
+            if (error.Length != 0)
+            {
+                await ShowMessageAsync("设置失败", error, "知道了");
+                _initializing = true; TakeoverCheck.IsChecked = _runtime.Config.TakeOverLoginQr; _initializing = false;
+            }
         }
 
         private void Rotation_Changed(object sender, RoutedEventArgs e)
@@ -299,7 +305,7 @@ namespace SeewoAutoLogin.App
             catch (FormatException) { return false; }
         }
 
-        private void ImportConfig_Click(object sender, RoutedEventArgs e)
+        private async void ImportConfig_Click(object sender, RoutedEventArgs e)
         {
             var dialog = new OpenFileDialog { Title = "选择现有插件 config.json", Filter = "JSON 配置|*.json|所有文件|*.*" };
             if (dialog.ShowDialog(this) != true) return;
@@ -322,9 +328,31 @@ namespace SeewoAutoLogin.App
                     UnlockPasswordBox.Focus();
                 }
             }
-            catch (Exception ex) { MessageBox.Show("导入失败：" + ex.Message, "导入配置", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error); }
+            catch (Exception ex) { await ShowMessageAsync("导入失败", ex.Message, "知道了"); }
         }
 
+        private async Task ShowMessageAsync(string title, string message, string closeText)
+        {
+            await _contentDialogService.ShowAsync(new ContentDialog
+            {
+                Title = title,
+                Content = message,
+                CloseButtonText = closeText
+            });
+        }
+
+        private async Task<bool> ShowConfirmAsync(string title, string message, string primaryText, string closeText)
+        {
+            var result = await _contentDialogService.ShowAsync(new ContentDialog
+            {
+                Title = title,
+                Content = message,
+                PrimaryButtonText = primaryText,
+                CloseButtonText = closeText,
+                DefaultButton = ContentDialogButton.Close
+            });
+            return result == ContentDialogResult.Primary;
+        }
         private void AppendLog(string message)
         {
             Dispatcher.BeginInvoke(new Action(() =>
