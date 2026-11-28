@@ -119,3 +119,8 @@ PluginPackages/
 ```
 
 然后重启 ICC-CE，插件管理器会自动处理安装。
+
+
+## 独立桌面版
+
+仓库新增了独立 WPF 应用项目，位于 [SeewoAutoLogin.App](SeewoAutoLogin.App/README.md)（构建说明见 [README-Standalone.md](README-Standalone.md)）。它不依赖 InkCanvas Plugin SDK；原插件仍保留。独立应用使用独立配置目录，首次运行可通过“导入插件配置”迁移原插件账号配置。
