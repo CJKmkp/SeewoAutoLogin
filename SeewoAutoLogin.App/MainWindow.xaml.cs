@@ -422,12 +422,10 @@ namespace SeewoAutoLogin.App
             menu.SetResourceReference(Control.ForegroundProperty, "TextFillColorPrimaryBrush");
             menu.SetResourceReference(Control.BorderBrushProperty, "ControlStrokeColorDefaultBrush");
 
-            var openItem = new MenuItem { Header = "打开主界面" };
-            openItem.Icon = new SymbolIcon { Symbol = SymbolRegular.AppWindow24 };
+            var openItem = new System.Windows.Controls.MenuItem { Header = "打开主界面" };
             openItem.Click += TrayOpen_Click;
 
-            var exitItem = new MenuItem { Header = "退出程序" };
-            exitItem.Icon = new SymbolIcon { Symbol = SymbolRegular.Power24 };
+            var exitItem = new System.Windows.Controls.MenuItem { Header = "退出程序" };
             exitItem.Click += TrayExit_Click;
 
             menu.Items.Add(openItem);
