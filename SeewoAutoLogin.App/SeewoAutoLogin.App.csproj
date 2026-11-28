@@ -11,4 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="../SeewoAutoLogin.Core/SeewoAutoLogin.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="WPF-UI" Version="3.0.5" />
+  </ItemGroup>
 </Project>
