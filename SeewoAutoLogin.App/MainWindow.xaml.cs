@@ -26,12 +26,19 @@ namespace SeewoAutoLogin.App
         private bool _exitRequested;
         private bool _runtimeDisposed;
         private bool _closeBalloonShown;
+        private readonly bool _startHidden;
         private Forms.NotifyIcon _notifyIcon;
         private readonly ContentDialogService _contentDialogService = new ContentDialogService();
 
-        public MainWindow()
+        public MainWindow(bool startHidden = false)
         {
+            _startHidden = startHidden;
             InitializeComponent();
+            if (_startHidden)
+            {
+                Opacity = 0;
+                ShowInTaskbar = false;
+            }
             InitializeTrayIcon();
             StateChanged += Window_StateChanged;
             _contentDialogService.SetDialogHost(RootContentDialog);
@@ -47,6 +54,9 @@ namespace SeewoAutoLogin.App
             RotationCheck.IsChecked = _runtime.Config.UserListRotationEnabled;
             RotationSizeCombo.SelectedIndex = SeewoUserListRotationService.NormalizeGroupSize(_runtime.Config.UserListRotationGroupSize) == 4 ? 0 : 1;
             PasswordProtectCheck.IsChecked = _runtime.Config.UsePluginPassword;
+            StartupCheck.IsChecked = StartupRegistration.IsEnabled();
+            SilentStartupCheck.IsChecked = StartupRegistration.IsSilent();
+            SilentStartupCheck.IsEnabled = StartupCheck.IsChecked == true;
             PasswordStatus.Text = string.IsNullOrEmpty(_runtime.Config.PluginPasswordHash) ? "尚未设置应用密码" : "已设置应用密码";
             _initializing = false;
             if (_runtime.Config.UsePluginPassword && !string.IsNullOrEmpty(_runtime.Config.PluginPasswordHash))
@@ -65,6 +75,11 @@ namespace SeewoAutoLogin.App
                 GatewayStatus.Text = _runtime.GatewayRunning
                     ? $"SSO 网关运行中 · 127.0.0.1:{_runtime.GatewayPort}"
                     : "SSO 网关未启动（端口可能被占用）";
+                if (_startHidden)
+                {
+                    Opacity = 1;
+                    HideToTray(false);
+                }
             }
             catch (Exception ex)
             {
@@ -243,6 +258,43 @@ namespace SeewoAutoLogin.App
                 !int.TryParse(item.Tag?.ToString(), out var size)) return;
             _runtime.Config.UserListRotationGroupSize = SeewoUserListRotationService.NormalizeGroupSize(size);
             _runtime.SaveSettings();
+        }
+
+        private async void Startup_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_initializing) return;
+            var enabled = StartupCheck.IsChecked == true;
+            var silent = SilentStartupCheck.IsChecked == true;
+            try
+            {
+                StartupRegistration.SetEnabled(enabled, silent);
+                SilentStartupCheck.IsEnabled = enabled;
+            }
+            catch (Exception ex)
+            {
+                _initializing = true;
+                StartupCheck.IsChecked = StartupRegistration.IsEnabled();
+                SilentStartupCheck.IsChecked = StartupRegistration.IsSilent();
+                SilentStartupCheck.IsEnabled = StartupCheck.IsChecked == true;
+                _initializing = false;
+                await ShowMessageAsync("设置失败", "无法修改当前用户的开机启动项：" + ex.Message, "知道了");
+            }
+        }
+
+        private async void SilentStartup_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_initializing || StartupCheck.IsChecked != true) return;
+            try
+            {
+                StartupRegistration.SetEnabled(true, SilentStartupCheck.IsChecked == true);
+            }
+            catch (Exception ex)
+            {
+                _initializing = true;
+                SilentStartupCheck.IsChecked = StartupRegistration.IsSilent();
+                _initializing = false;
+                await ShowMessageAsync("设置失败", "无法更新静默启动参数：" + ex.Message, "知道了");
+            }
         }
 
         private void PasswordProtect_Changed(object sender, RoutedEventArgs e)
@@ -456,7 +508,7 @@ namespace SeewoAutoLogin.App
                 HideToTray();
         }
 
-        private void HideToTray()
+        private void HideToTray(bool showBalloon = true)
         {
             if (_exitRequested || _runtimeDisposed)
                 return;
@@ -467,7 +519,7 @@ namespace SeewoAutoLogin.App
             ShowInTaskbar = false;
             Hide();
 
-            if (!_closeBalloonShown && _notifyIcon != null)
+            if (showBalloon && !_closeBalloonShown && _notifyIcon != null)
             {
                 _closeBalloonShown = true;
                 _notifyIcon.ShowBalloonTip(
