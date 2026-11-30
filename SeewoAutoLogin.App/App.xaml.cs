@@ -13,7 +13,7 @@ namespace SeewoAutoLogin.App
 
         protected override void OnStartup(StartupEventArgs e)
         {
-            _instanceMutex = new Mutex(true, @"Local\\SeewoAutoLogin.Desktop", out _ownsMutex);
+            _instanceMutex = new Mutex(true, @"Local\SeewoAutoLogin.Desktop", out _ownsMutex);
             if (!_ownsMutex)
             {
                 MessageBox.Show("希沃自动登录已经在运行。", "希沃自动登录", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -39,7 +39,7 @@ namespace SeewoAutoLogin.App
 
     internal static class StartupRegistration
     {
-        private const string RunKeyPath = @"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+        private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string ValueName = "SeewoAutoLogin";
 
         public static bool IsEnabled()
