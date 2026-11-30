@@ -120,6 +120,9 @@
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><ui:SymbolIcon Symbol="ShieldLock24" FontSize="20" Margin="0,0,9,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/><TextBlock Text="应用安全" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel>
                                 <TextBlock Text="为独立管理界面设置访问密码。" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,10"/>
+                                <CheckBox x:Name="StartupCheck" Content="开机时自动启动" Checked="Startup_Changed" Unchecked="Startup_Changed" Margin="0,4"/>
+                                <CheckBox x:Name="SilentStartupCheck" Content="开机时静默启动（隐藏到系统托盘）" Checked="SilentStartup_Changed" Unchecked="SilentStartup_Changed" Margin="0,4,0,10"/>
+                                <TextBlock Text="静默启动仅在开机自启时生效；手动打开应用仍会显示主界面。" FontSize="11" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
                                 <CheckBox x:Name="PasswordProtectCheck" Content="启用应用密码保护" Checked="PasswordProtect_Changed" Unchecked="PasswordProtect_Changed" Margin="0,4"/>
                                 <ui:PasswordBox x:Name="NewAppPasswordBox" PlaceholderText="新应用密码" Margin="0,8,0,8"/>
                                 <StackPanel Orientation="Horizontal">
