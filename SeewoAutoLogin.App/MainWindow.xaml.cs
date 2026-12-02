@@ -54,6 +54,7 @@ namespace SeewoAutoLogin.App
             RotationCheck.IsChecked = _runtime.Config.UserListRotationEnabled;
             RotationSizeCombo.SelectedIndex = SeewoUserListRotationService.NormalizeGroupSize(_runtime.Config.UserListRotationGroupSize) == 4 ? 0 : 1;
             PasswordProtectCheck.IsChecked = _runtime.Config.UsePluginPassword;
+            ConfigEncryptionCombo.SelectedIndex = string.Equals(_runtime.Config.ConfigEncryptionMode, "Aes", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
             StartupCheck.IsChecked = StartupRegistration.IsEnabled();
             SilentStartupCheck.IsChecked = StartupRegistration.IsSilent();
             SilentStartupCheck.IsEnabled = StartupCheck.IsChecked == true;
@@ -295,6 +296,26 @@ namespace SeewoAutoLogin.App
                 _initializing = false;
                 await ShowMessageAsync("设置失败", "无法更新静默启动参数：" + ex.Message, "知道了");
             }
+        }
+
+        private async void ConfigEncryption_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (_initializing || ConfigEncryptionCombo?.SelectedItem is not ComboBoxItem item)
+                return;
+
+            var mode = item.Tag?.ToString();
+            var error = _runtime.SetConfigEncryptionMode(mode);
+            if (error.Length == 0)
+            {
+                AppendLog(mode == "Dpapi" ? "配置加密方式已切换为 Windows DPAPI。" : "配置加密方式已切换为应用 AES-GCM。");
+                return;
+            }
+
+            await ShowMessageAsync("切换失败", error, "知道了");
+            _initializing = true;
+            ConfigEncryptionCombo.SelectedIndex =
+                string.Equals(_runtime.Config.ConfigEncryptionMode, "Aes", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+            _initializing = false;
         }
 
         private void PasswordProtect_Changed(object sender, RoutedEventArgs e)
