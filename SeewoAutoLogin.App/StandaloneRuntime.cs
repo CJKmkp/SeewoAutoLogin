@@ -340,23 +340,67 @@ namespace SeewoAutoLogin.App
             {
                 if (!File.Exists(_configPath)) return;
                 var content = File.ReadAllText(_configPath);
-                var json = PluginConfigStore.IsEncrypted(content)
-                    ? (PluginConfigStore.TryDecrypt(content, out var plain) ? plain : throw new InvalidDataException("配置解密失败。"))
-                    : content;
+                string json;
+                string loadedMode = null;
+                if (StandaloneConfigProtection.IsProtected(content))
+                {
+                    if (!StandaloneConfigProtection.TryDecrypt(content, _configDirectory, out json, out loadedMode))
+                        throw new InvalidDataException("配置解密失败。请确认当前 Windows 用户和应用加密密钥文件未发生变化。");
+                }
+                else if (PluginConfigStore.IsEncrypted(content))
+                {
+                    if (!PluginConfigStore.TryDecrypt(content, out json))
+                        throw new InvalidDataException("旧版配置解密失败。");
+                    loadedMode = "Dpapi";
+                }
+                else
+                {
+                    json = content;
+                    loadedMode = "Dpapi";
+                }
+
                 Config = JsonSerializer.Deserialize<PluginConfig>(json) ?? new PluginConfig();
-                if (!PluginConfigStore.IsEncrypted(content)) SaveConfig();
+                if (!string.IsNullOrWhiteSpace(loadedMode))
+                    Config.ConfigEncryptionMode = loadedMode;
+                if (!StandaloneConfigProtection.IsProtected(content))
+                    SaveConfig();
             }
             catch (Exception ex) { Log("读取配置失败，已使用空配置：" + ex.Message); Config = new PluginConfig(); }
         }
 
-        private void SaveConfig()
+        private bool SaveConfig()
         {
             try
             {
                 Directory.CreateDirectory(_configDirectory);
-                PluginConfigStore.WriteEncrypted(_configPath, JsonSerializer.Serialize(Config, new JsonSerializerOptions { WriteIndented = true }));
+                var json = JsonSerializer.Serialize(Config, new JsonSerializerOptions { WriteIndented = true });
+                var encrypted = StandaloneConfigProtection.Encrypt(json, Config.ConfigEncryptionMode, _configDirectory);
+                var temporaryPath = _configPath + ".tmp";
+                File.WriteAllText(temporaryPath, encrypted, new System.Text.UTF8Encoding(false));
+                if (File.Exists(_configPath))
+                    File.Move(temporaryPath, _configPath, true);
+                else
+                    File.Move(temporaryPath, _configPath);
+                return true;
             }
-            catch (Exception ex) { Log("保存配置失败：" + ex.Message); }
+            catch (Exception ex)
+            {
+                Log("保存配置失败：" + ex.Message);
+                return false;
+            }
+        }
+
+        public string SetConfigEncryptionMode(string mode)
+        {
+            if (!string.Equals(mode, "Dpapi", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(mode, "Aes", StringComparison.OrdinalIgnoreCase))
+                return "不支持的配置加密方式。";
+
+            var previousMode = Config.ConfigEncryptionMode;
+            Config.ConfigEncryptionMode = mode;
+            if (SaveConfig()) return "";
+            Config.ConfigEncryptionMode = previousMode;
+            return "切换配置加密方式失败，请检查配置目录权限及磁盘空间。";
         }
 
         private void Log(string message) => LogMessage?.Invoke(message);
