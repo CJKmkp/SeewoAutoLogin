@@ -36,9 +36,9 @@ jobs:
         with:
           dotnet-version: 6.0.x
       - name: Build standalone app
-        run: dotnet build SeewoAutoLogin.App/SeewoAutoLogin.App.csproj -c Release
+        run: dotnet build SeewoAutoLogin.App/SeewoAutoLogin.App.csproj -c Release -p:DebugType=None -p:DebugSymbols=false
       - name: Publish self-contained Windows x64 app
-        run: dotnet publish SeewoAutoLogin.App/SeewoAutoLogin.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/standalone-win-x64
+        run: dotnet publish SeewoAutoLogin.App/SeewoAutoLogin.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -p:IncludeSymbols=false -o artifacts/standalone-win-x64
       - name: Upload standalone app
         uses: actions/upload-artifact@v4
         with:
