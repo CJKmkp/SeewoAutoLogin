@@ -32,14 +32,42 @@ namespace SeewoAutoLogin.App
 
         public StandaloneRuntime()
         {
-            _configDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SeewoAutoLogin");
+            _configDirectory = AppContext.BaseDirectory;
             _configPath = Path.Combine(_configDirectory, "config.json");
             Qr = new QrLoginCoordinator(_qrClient);
             _auth.DiagnosticMessage += Log;
             _qrClient.LogMessage += Log;
             Qr.LogMessage += Log;
             _rotation.RotationChanged += (index, withinWindow) => Log($"账号列表轮换至第 {index + 1} 组");
+            MigrateLegacyConfigDirectory();
             LoadConfig();
+        }
+
+        private void MigrateLegacyConfigDirectory()
+        {
+            var legacyDirectory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SeewoAutoLogin");
+            if (string.Equals(Path.GetFullPath(legacyDirectory).TrimEnd(Path.DirectorySeparatorChar),
+                Path.GetFullPath(_configDirectory).TrimEnd(Path.DirectorySeparatorChar),
+                StringComparison.OrdinalIgnoreCase) || !Directory.Exists(legacyDirectory))
+                return;
+
+            try
+            {
+                foreach (var sourcePath in Directory.GetFiles(legacyDirectory))
+                {
+                    var destinationPath = Path.Combine(_configDirectory, Path.GetFileName(sourcePath));
+                    // Never overwrite files already present beside the executable.
+                    if (!File.Exists(destinationPath))
+                        File.Copy(sourcePath, destinationPath);
+                }
+                if (File.Exists(Path.Combine(_configDirectory, "config.json")))
+                    Log("已将旧版 AppData 配置迁移到软件目录。");
+            }
+            catch (Exception ex)
+            {
+                Log("迁移旧版配置到软件目录失败：" + ex.Message);
+            }
         }
 
         public void Start()
