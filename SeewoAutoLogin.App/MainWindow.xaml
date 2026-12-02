@@ -120,6 +120,12 @@
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><ui:SymbolIcon Symbol="ShieldLock24" FontSize="20" Margin="0,0,9,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/><TextBlock Text="应用安全" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel>
                                 <TextBlock Text="为独立管理界面设置访问密码。" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,10"/>
+                                <TextBlock Text="配置文件加密方式" FontWeight="SemiBold" Margin="0,4,0,6"/>
+                                <ComboBox x:Name="ConfigEncryptionCombo" SelectionChanged="ConfigEncryption_Changed" Margin="0,0,0,4">
+                                    <ComboBoxItem Content="Windows DPAPI（推荐，默认）" Tag="Dpapi"/>
+                                    <ComboBoxItem Content="应用 AES-GCM 加密" Tag="Aes"/>
+                                </ComboBox>
+                                <TextBlock Text="DPAPI 将配置绑定到当前 Windows 用户；AES-GCM 使用应用本地生成的密钥文件，迁移配置目录时需同时保留 config.key。" FontSize="11" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
                                 <CheckBox x:Name="StartupCheck" Content="开机时自动启动" Checked="Startup_Changed" Unchecked="Startup_Changed" Margin="0,4"/>
                                 <CheckBox x:Name="SilentStartupCheck" Content="开机时静默启动（隐藏到系统托盘）" Checked="SilentStartup_Changed" Unchecked="SilentStartup_Changed" Margin="0,4,0,10"/>
                                 <TextBlock Text="静默启动仅在开机自启时生效；手动打开应用仍会显示主界面。" FontSize="11" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
