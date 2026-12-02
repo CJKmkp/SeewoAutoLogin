@@ -12,7 +12,7 @@ dotnet build SeewoAutoLogin.App/SeewoAutoLogin.App.csproj -c Release
 
 ## 数据与兼容
 
-- 独立应用配置：软件可执行文件所在目录下的 `config.json`；AES-GCM 密钥文件 `config.key` 也保存在同一目录。首次启动时会将旧版 `%AppData%\\SeewoAutoLogin` 中尚未迁移的文件复制到软件目录，不覆盖软件目录中已有文件。
+- 独立应用配置：软件可执行文件所在目录下的 `config.json`；AES-GCM 密钥文件 `config.key` 也保存在同一目录。首次启动时会将旧版 `%AppData%\SeewoAutoLogin` 中尚未迁移的文件复制到软件目录，不覆盖软件目录中已有文件。
 - 扫码会话凭据：继续使用当前 Windows 用户 DPAPI 保护，并与插件共享既有凭据目录。
 - 使用主界面的“导入插件配置”可导入原插件的明文或加密 `config.json`。
 - 应用退出时会恢复 UcHost 备份，避免本地网关停止后白板仍指向本机代理。
