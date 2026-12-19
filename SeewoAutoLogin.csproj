@@ -16,8 +16,11 @@
     <PackageReference Include="InkCanvas.PluginSdk" Version="1.7.19.9-ga6fafad8a9" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="SeewoAutoLogin.Core/SeewoAutoLogin.Core.csproj" />
-    <Compile Remove="Models.cs;PluginConfigStore.cs;PortInspection.cs;HostsFileService.cs;QrLoginCoordinator.cs;QrLoginModels.cs;QrSessionStore.cs;SeewoAuthService.cs;SeewoQrLoginClient.cs;SeewoSsoGateway.cs;SsoGatewayPermissionSetup.cs;SeewoUserListRotationService.cs;EasiAgentStartupBlocker.cs;EasiNoteUcHostOverride.cs;SeewoAutoLogin.App/**/*.cs;SeewoAutoLogin.Core/**/*.cs" />
+    <!-- Compile shared Core sources into the plugin entrance assembly.
+         The shared ICC plugin packager intentionally packages only the
+         entrance assembly and its deps.json, so a separate Core DLL would
+         be omitted from the .icpx and fail at runtime. -->
+    <Compile Remove="SeewoAutoLogin.App/**/*.cs;SeewoAutoLogin.Core/**/*.cs" />
     <Page Remove="SeewoAutoLogin.App/**/*.xaml" />
     <ApplicationDefinition Remove="SeewoAutoLogin.App/App.xaml" />
     <None Include="manifest.json" CopyToOutputDirectory="PreserveNewest" />
